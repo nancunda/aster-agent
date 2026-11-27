@@ -3,7 +3,6 @@ package com.example.agent.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +15,7 @@ import com.example.agent.application.LlmGateway
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.domain.ConversationId
 import com.example.agent.feature.chat.impl.ChatController
+import com.example.agent.feature.chat.ui.AgentTheme
 import com.example.agent.feature.chat.ui.ChatScreen
 import com.example.agent.feature.tools.impl.DefaultToolRegistry
 import com.example.agent.observability.noop.NoopTelemetry
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
+            AgentTheme {
                 val state by chat.state.collectAsStateWithLifecycle()
                 ChatScreen(
                     state = state,

@@ -30,20 +30,20 @@ joined = "Hello! It's great to meet you."
 
 ## 2. 实机 UI + 真实 API + Room
 
-测试：`RealChatInstrumentedTest`
+测试：`RealChatInstrumentedTest`（2 个用例）
 
 ```text
-Starting 1 tests on M2012K11AC - 13
-Finished 1 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 20s
+Starting 2 tests on M2012K11AC - 13
+Finished 2 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 38s
 ```
 
 验证内容：
 
-- Compose `ChatScreen` 输入 "Hello" 并点击 Send。
-- 真实 API 流式完成，`STREAMING` 状态消失。
+- 普通多轮：Compose 输入 → 真实 API 流式完成 → Room 有非空 ASSISTANT 消息。
+- 工具审批：输入 “What time is it? Use the get_current_time tool.” → 审批卡片 → Approve → 工具执行 → Room 有 TOOL 消息。
 - 无 `ERROR` 横幅。
-- 打开 App 的 Room DB，断言存在 role=`ASSISTANT` 且 content 非空的 message。
+- UI 亮色/暗色均已在设备截屏检查：空状态、Header、suggestion chips、输入栏、主题切换正常。
 
 安全：测试使用本地 `local.properties` 的 Key；Key 未提交。该测试默认跳过，必须显式传：
 

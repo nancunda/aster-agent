@@ -77,6 +77,7 @@ feat/llm-http
 主线程负责：`ChatController`、`ExecuteToolUseCase`、`DefaultToolRegistry`、app 集成、architecture-tests。
 
 合并顺序：`feat/llm-tools` → `feat/chat-ui-polish` → app integration。  
+状态：两个分支均已合并；实机工具审批测试通过。
 共享文件仍由主线程修改；子任务只改各自模块目录。
 
 ## 7. 风险

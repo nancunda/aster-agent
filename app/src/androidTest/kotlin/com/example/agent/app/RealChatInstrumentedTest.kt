@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.agent.adapter.storage.room.AgentDatabase
+import com.example.agent.adapter.storage.room.ConversationWithMessages
 import com.example.agent.feature.chat.ui.ChatScreenTestTags
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
@@ -34,10 +35,10 @@ class RealChatInstrumentedTest {
 
     @Test
     fun sendsMessageToRealApiAndFinishesStreaming() {
-        composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput("Hello")
+        composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput("Say hello in one short sentence.")
         composeRule.onNodeWithTag(ChatScreenTestTags.SEND).performClick()
 
-        composeRule.onNodeWithText("Hello", substring = true).assertExists()
+        composeRule.onNodeWithText("Say hello", substring = true).assertExists()
 
         composeRule.waitUntil(timeoutMillis = 180_000) {
             composeRule
@@ -47,20 +48,60 @@ class RealChatInstrumentedTest {
         }
 
         composeRule.onNodeWithTag(ChatScreenTestTags.ERROR).assertDoesNotExist()
+        assertAssistantMessagePersisted()
+    }
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val database = AgentDatabase.create(context)
-        try {
-            val conversation =
-                runBlocking {
-                    database.conversationDao().getConversation("default")
-                }
-            assertNotNull(conversation)
-            assertTrue(
-                conversation!!
-                    .messages
-                    .any { it.role == "ASSISTANT" && it.content.isNotBlank() },
-            )
+    @Test
+    fun approvesTimeToolCallAndPersistsResult() {
+        composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput(
+            "What time is it? Use the get_current_time tool.",
+        )
+        composeRule.onNodeWithTag(ChatScreenTestTags.SEND).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 180_000) {
+            composeRule
+                .onAllNodesWithTag(ChatScreenTestTags.APPROVAL)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.APPROVE).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 60_000) {
+            composeRule.onAllNodesWithTag(ChatScreenTestTags.APPROVAL).fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithTag(ChatScreenTestTags.TOOL_RUNNING).fetchSemanticsNodes().isEmpty()
+        }
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.ERROR).assertDoesNotExist()
+        assertToolMessagePersisted()
+    }
+
+    private fun assertAssistantMessagePersisted() {
+        val conversation = loadConversation()
+        assertNotNull(conversation)
+        assertTrue(
+            conversation!!
+                .messages
+                .any { it.role == "ASSISTANT" && it.content.isNotBlank() },
+        )
+    }
+
+    private fun assertToolMessagePersisted() {
+        val conversation = loadConversation()
+        assertNotNull(conversation)
+        assertTrue(
+            conversation!!
+                .messages
+                .any { it.role == "TOOL" && it.content.isNotBlank() },
+        )
+    }
+
+    private fun loadConversation(): ConversationWithMessages? {
+        val database = AgentDatabase.create(InstrumentationRegistry.getInstrumentation().targetContext)
+        return try {
+            runBlocking {
+                database.conversationDao().getConversation("default")
+            }
         } finally {
             database.close()
         }

@@ -25,7 +25,6 @@ kotlin {
 }
 
 dependencies {
-    api(project(":feature:tools:api"))
     api(project(":core:application"))
     api(project(":core:domain"))
 

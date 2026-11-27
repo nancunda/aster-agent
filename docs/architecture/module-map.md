@@ -17,7 +17,7 @@
 :feature:chat:impl           Android library，ChatController
 :feature:chat:ui             Android library，Compose ChatScreen
 :feature:tools:api           Kotlin JVM，ToolRegistry
-:feature:tools:impl          Android library，EmptyToolRegistry
+:feature:tools:impl          Android library，DefaultToolRegistry（get_current_time）
 :adapter:llm-fake            Kotlin JVM，FakeLlmGateway
 :adapter:llm-http            Kotlin JVM，OpenAI-compatible HTTP/SSE
 :adapter:storage-memory      Kotlin JVM，内存会话存储
@@ -54,7 +54,7 @@
 :adapter:llm-fake       -> :core:application
 :adapter:storage-room   -> :core:application, :core:domain
 :adapter:storage-memory -> :core:application, :core:domain
-:feature:tools:impl     -> :feature:tools:api
+:feature:tools:impl     -> :core:application, :core:domain
 :observability:impl-noop-> :observability:api
 
 :core:application
@@ -88,5 +88,5 @@
 - LLM 只发单轮 user prompt；不发送历史/system/tool calls。
 - 只解析 `delta.content`，忽略 `reasoning_content`。
 - Room schema v1，无迁移。
-- `feature:tools` 未接真实工具/JSON Schema/审批。
+- `feature:tools:api` 仍是旧骨架，当前 App 使用 `core:application.ToolRegistryPort` + `feature:tools:impl.DefaultToolRegistry`。
 - 无 Telemetry/评测实现。
