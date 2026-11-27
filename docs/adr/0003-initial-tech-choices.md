@@ -40,6 +40,13 @@ P0 已确认：手机端 App + 云端 LLM API + 模块化单体。当前需要�
 - 负向：UI/存储/网络/DI 都是“可替换的占位”，不是最终生产实现。
 - 约束：替换时必须保持 Port 签名与模块依赖方向；不得把框架类型泄漏到 domain/application。
 
+## 版本约束（2026-11-28 实测）
+
+- Compose BOM 选用 `2026.06.01`（Compose UI `1.11.4`），可在 AGP 8.13.2 / compileSdk 36 上构建。  
+  `2026.11.01`（Compose UI 1.13）要求 compileSdk 37 + AGP 9.1+，当前基线不可用。
+- Room 使用 `2.8.5`；Google Maven 当前未发布 Room 3 制品，研究文档中的 3.0.3 需以实际元数据为准。
+- KSP 使用 `2.3.14`，与 Kotlin 2.3.21/AGP 8.13 的组合由 storage-room spike 验证。
+
 ## 证据
 
 - `:app` 使用 `FakeLlmGateway` + `InMemoryConversationRepository` + `NoopTelemetry` 跑通聊天流程。
