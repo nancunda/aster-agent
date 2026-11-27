@@ -7,11 +7,20 @@ public data class ChatMessage(
     val id: String,
     val role: MessageRole,
     val content: String,
+    val timestampMillis: Long = 0L,
+)
+
+public data class PendingToolCall(
+    val id: String,
+    val name: String,
+    val argumentsJson: String,
 )
 
 public data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isStreaming: Boolean = false,
+    val isToolRunning: Boolean = false,
+    val pendingToolCall: PendingToolCall? = null,
     val error: String? = null,
 )
 
@@ -21,4 +30,8 @@ public interface ChatFeature {
     public fun send(text: String)
 
     public fun cancel()
+
+    public fun approveToolCall()
+
+    public fun denyToolCall()
 }

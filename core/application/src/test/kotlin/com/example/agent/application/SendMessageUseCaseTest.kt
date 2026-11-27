@@ -3,7 +3,9 @@ package com.example.agent.application
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
+import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
+import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +35,7 @@ class SendMessageUseCaseTest {
                                 }
                         },
                     conversations = repository,
+                    tools = FakeToolRegistry(),
                     telemetry = telemetry,
                     ids = SequentialIdGenerator(),
                     time = FixedTimeProvider(),
@@ -62,6 +65,7 @@ class SendMessageUseCaseTest {
                             override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { error("boom") }
                         },
                     conversations = FakeConversationRepository(),
+                    tools = FakeToolRegistry(),
                     telemetry = telemetry,
                     ids = SequentialIdGenerator(),
                     time = FixedTimeProvider(),
@@ -72,6 +76,102 @@ class SendMessageUseCaseTest {
             val failed = events.filterIsInstance<SendMessageEvent.Failed>().single()
             assertEquals("boom", failed.reason)
             assertTrue(telemetry.events.any { it.name == "chat.failed" })
+        }
+
+    @Test
+    fun `sends system prompt, history and current user message`() =
+        runTest {
+            val repository = FakeConversationRepository()
+            repository.messages +=
+                Message(
+                    id = MessageId("old-user"),
+                    role = MessageRole.USER,
+                    content = "old question",
+                )
+            repository.messages +=
+                Message(
+                    id = MessageId("old-assistant"),
+                    role = MessageRole.ASSISTANT,
+                    content = "old answer",
+                )
+
+            var captured: LlmRequest? = null
+            val useCase =
+                SendMessageUseCase(
+                    llm =
+                        object : LlmGateway {
+                            override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                flow {
+                                    captured = request
+                                    emit(LlmChunk("ok"))
+                                }
+                        },
+                    conversations = repository,
+                    tools =
+                        object : ToolRegistryPort {
+                            override fun tools(): List<ToolSpec> =
+                                listOf(
+                                    ToolSpec(
+                                        name = "get_current_time",
+                                        description = "time",
+                                        parametersJson = "{}",
+                                    ),
+                                )
+
+                            override suspend fun execute(call: ToolCall): ToolResult = ToolResult(call.id.value, "")
+                        },
+                    telemetry = RecordingTelemetry(),
+                    ids = SequentialIdGenerator(),
+                    time = FixedTimeProvider(),
+                )
+
+            useCase(SendMessageCommand(conversationId, "new question")).toList()
+
+            val request = requireNotNull(captured)
+            assertEquals(listOf("system", "user", "assistant", "user"), request.messages.map { it.role })
+            assertEquals("old question", request.messages[1].content)
+            assertEquals("old answer", request.messages[2].content)
+            assertEquals("new question", request.messages[3].content)
+            assertEquals("get_current_time", request.tools.single().name)
+        }
+
+    @Test
+    fun `emits tool call request and does not persist assistant message`() =
+        runTest {
+            val repository = FakeConversationRepository()
+            val useCase =
+                SendMessageUseCase(
+                    llm =
+                        object : LlmGateway {
+                            override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                flow {
+                                    emit(
+                                        LlmChunk(
+                                            toolCalls =
+                                                listOf(
+                                                    LlmToolCall(
+                                                        id = "call-1",
+                                                        name = "get_current_time",
+                                                        argumentsJson = "{}",
+                                                    ),
+                                                ),
+                                        ),
+                                    )
+                                }
+                        },
+                    conversations = repository,
+                    tools = FakeToolRegistry(),
+                    telemetry = RecordingTelemetry(),
+                    ids = SequentialIdGenerator(),
+                    time = FixedTimeProvider(),
+                )
+
+            val events = useCase(SendMessageCommand(conversationId, "what time is it?")).toList()
+
+            val toolCall = events.filterIsInstance<SendMessageEvent.ToolCallRequested>().single()
+            assertEquals("get_current_time", toolCall.call.name)
+            assertTrue(events.none { it is SendMessageEvent.Completed })
+            assertEquals(listOf(MessageRole.USER), repository.messages.map { it.role })
         }
 }
 
@@ -94,6 +194,12 @@ private class RecordingTelemetry : TelemetryPort {
     override fun record(event: TelemetryEvent) {
         events += event
     }
+}
+
+private class FakeToolRegistry : ToolRegistryPort {
+    override fun tools(): List<ToolSpec> = emptyList()
+
+    override suspend fun execute(call: ToolCall): ToolResult = ToolResult(callId = call.id.value, content = "")
 }
 
 private class SequentialIdGenerator : IdGenerator {

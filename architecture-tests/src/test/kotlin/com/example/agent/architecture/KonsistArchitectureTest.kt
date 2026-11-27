@@ -128,11 +128,9 @@ class KonsistArchitectureTest {
                 app,
             )
 
-            toolsImpl.dependsOn(toolsApi)
+            toolsImpl.dependsOn(toolsApi, application, domain)
             toolsImpl.doesNotDependOn(
-                domain,
                 contract,
-                application,
                 observability,
                 chatApi,
                 chatImpl,

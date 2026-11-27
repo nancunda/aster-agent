@@ -12,6 +12,11 @@ public object ChatScreenTestTags {
     public const val STOP: String = "chat_stop"
     public const val STREAMING: String = "chat_streaming"
     public const val ERROR: String = "chat_error"
+    public const val APPROVAL: String = "chat_approval"
+    public const val APPROVE: String = "chat_approve"
+    public const val DENY: String = "chat_deny"
+    public const val SCROLL_TO_BOTTOM: String = "chat_scroll_to_bottom"
+    public const val TOOL_RUNNING: String = "chat_tool_running"
 
     public fun message(id: String): String = "chat_message_$id"
 }
