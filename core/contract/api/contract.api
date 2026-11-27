@@ -1,0 +1,62 @@
+public abstract interface class com/example/agent/contract/ChatError {
+}
+
+public final class com/example/agent/contract/ChatError$Cancelled : com/example/agent/contract/ChatError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/example/agent/contract/ChatError$Cancelled;
+	public static synthetic fun copy$default (Lcom/example/agent/contract/ChatError$Cancelled;Ljava/lang/String;ILjava/lang/Object;)Lcom/example/agent/contract/ChatError$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/example/agent/contract/ChatError$GatewayUnavailable : com/example/agent/contract/ChatError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/example/agent/contract/ChatError$GatewayUnavailable;
+	public static synthetic fun copy$default (Lcom/example/agent/contract/ChatError$GatewayUnavailable;Ljava/lang/String;ILjava/lang/Object;)Lcom/example/agent/contract/ChatError$GatewayUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/example/agent/contract/ChatError$InvalidMessage : com/example/agent/contract/ChatError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/example/agent/contract/ChatError$InvalidMessage;
+	public static synthetic fun copy$default (Lcom/example/agent/contract/ChatError$InvalidMessage;Ljava/lang/String;ILjava/lang/Object;)Lcom/example/agent/contract/ChatError$InvalidMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/example/agent/contract/SendMessageRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/example/agent/contract/SendMessageRequest;
+	public static synthetic fun copy$default (Lcom/example/agent/contract/SendMessageRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/example/agent/contract/SendMessageRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/example/agent/contract/SendMessageResponse {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/example/agent/contract/SendMessageResponse;
+	public static synthetic fun copy$default (Lcom/example/agent/contract/SendMessageResponse;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/example/agent/contract/SendMessageResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
