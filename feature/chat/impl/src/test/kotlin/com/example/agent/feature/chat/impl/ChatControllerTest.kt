@@ -1,5 +1,6 @@
 package com.example.agent.feature.chat.impl
 
+import com.example.agent.application.ExecuteToolUseCase
 import com.example.agent.application.ConversationRepository
 import com.example.agent.application.IdGenerator
 import com.example.agent.application.LlmChunk
@@ -7,9 +8,13 @@ import com.example.agent.application.LlmGateway
 import com.example.agent.application.LlmRequest
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.application.TimeProvider
+import com.example.agent.application.ToolRegistryPort
+import com.example.agent.application.ToolResult
+import com.example.agent.application.ToolSpec
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
+import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +30,7 @@ class ChatControllerTest {
     @Test
     fun `send streams assistant message and clears streaming flag`() =
         runTest {
+            val repository = InMemoryRepository()
             val controller =
                 ChatController(
                     sendMessage =
@@ -34,10 +40,19 @@ class ChatControllerTest {
                                     override fun stream(request: LlmRequest): Flow<LlmChunk> =
                                         flow {
                                             emit(LlmChunk("Echo: "))
-                                            emit(LlmChunk(request.prompt))
+                                            emit(LlmChunk(request.messages.last().content))
                                         }
                                 },
-                            conversations = InMemoryRepository(),
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
                             telemetry = NoopTelemetry(),
                             ids = SequentialIds(),
                             time = FixedTime,
@@ -84,4 +99,10 @@ private class SequentialIds : IdGenerator {
 
 private object FixedTime : TimeProvider {
     override fun nowMillis(): Long = 1_000L
+}
+
+private object EmptyTools : ToolRegistryPort {
+    override fun tools(): List<ToolSpec> = emptyList()
+
+    override suspend fun execute(call: ToolCall): ToolResult = ToolResult(call.id.value, "")
 }

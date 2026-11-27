@@ -11,11 +11,13 @@ import com.example.agent.adapter.llm.fake.FakeLlmGateway
 import com.example.agent.adapter.llm.http.OpenAiCompatibleLlmGateway
 import com.example.agent.adapter.storage.room.AgentDatabase
 import com.example.agent.adapter.storage.room.RoomConversationRepository
+import com.example.agent.application.ExecuteToolUseCase
 import com.example.agent.application.LlmGateway
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.domain.ConversationId
 import com.example.agent.feature.chat.impl.ChatController
 import com.example.agent.feature.chat.ui.ChatScreen
+import com.example.agent.feature.tools.impl.DefaultToolRegistry
 import com.example.agent.observability.noop.NoopTelemetry
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -27,6 +29,13 @@ class MainActivity : ComponentActivity() {
     private val database by lazy {
         AgentDatabase.create(applicationContext)
     }
+
+    private val conversations by lazy {
+        RoomConversationRepository(database.conversationDao())
+    }
+
+    private val tools = DefaultToolRegistry()
+    private val ids = UuidIdGenerator()
 
     private val llm: LlmGateway by lazy {
         if (BuildConfig.LLM_BASE_URL.isBlank() || BuildConfig.LLM_API_KEY.isBlank()) {
@@ -51,9 +60,18 @@ class MainActivity : ComponentActivity() {
             sendMessage =
                 SendMessageUseCase(
                     llm = llm,
-                    conversations = RoomConversationRepository(database.conversationDao()),
+                    conversations = conversations,
+                    tools = tools,
                     telemetry = telemetry,
-                    ids = UuidIdGenerator(),
+                    ids = ids,
+                    time = time,
+                ),
+            executeTool =
+                ExecuteToolUseCase(
+                    tools = tools,
+                    conversations = conversations,
+                    telemetry = telemetry,
+                    ids = ids,
                     time = time,
                 ),
             scope = lifecycleScope,

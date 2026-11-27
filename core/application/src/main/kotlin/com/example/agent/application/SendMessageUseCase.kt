@@ -4,6 +4,8 @@ import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
+import com.example.agent.domain.ToolCall
+import com.example.agent.domain.ToolCallId
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +22,10 @@ public sealed interface SendMessageEvent {
         val text: String,
     ) : SendMessageEvent
 
+    public data class ToolCallRequested(
+        val call: ToolCall,
+    ) : SendMessageEvent
+
     public data class Completed(
         val message: Message,
     ) : SendMessageEvent
@@ -32,6 +38,7 @@ public sealed interface SendMessageEvent {
 public class SendMessageUseCase(
     private val llm: LlmGateway,
     private val conversations: ConversationRepository,
+    private val tools: ToolRegistryPort,
     private val telemetry: TelemetryPort,
     private val ids: IdGenerator,
     private val time: TimeProvider,
@@ -58,10 +65,59 @@ public class SendMessageUseCase(
                 ),
             )
 
+            val request =
+                LlmRequest(
+                    conversationId = command.conversationId,
+                    messages =
+                        buildList {
+                            add(LlmMessage("system", SYSTEM_PROMPT))
+                            addAll(conversation.messages.mapNotNull(Message::toLlmMessage))
+                            add(LlmMessage("user", command.text))
+                        },
+                    tools =
+                        tools.tools().map { tool ->
+                            LlmTool(
+                                name = tool.name,
+                                description = tool.description,
+                                parametersJson = tool.parametersJson,
+                            )
+                        },
+                )
+
             val response = StringBuilder()
-            llm.stream(LlmRequest(command.conversationId, command.text)).collect { chunk ->
-                response.append(chunk.text)
-                emit(SendMessageEvent.Delta(chunk.text))
+            var toolCalls = emptyList<LlmToolCall>()
+
+            llm.stream(request).collect { chunk ->
+                if (chunk.text.isNotEmpty()) {
+                    response.append(chunk.text)
+                    emit(SendMessageEvent.Delta(chunk.text))
+                }
+                if (chunk.toolCalls.isNotEmpty()) {
+                    toolCalls = chunk.toolCalls
+                }
+            }
+
+            if (toolCalls.isNotEmpty()) {
+                toolCalls.forEach { call ->
+                    telemetry.record(
+                        TelemetryEvent(
+                            name = "chat.tool_call_requested",
+                            timestampMillis = time.nowMillis(),
+                            traceId = command.conversationId.value,
+                            attributes = mapOf("tool.name" to call.name),
+                        ),
+                    )
+                    emit(
+                        SendMessageEvent.ToolCallRequested(
+                            ToolCall(
+                                id = ToolCallId(call.id),
+                                name = call.name,
+                                argumentsJson = call.argumentsJson,
+                            ),
+                        ),
+                    )
+                }
+                return@flow
             }
 
             val assistantMessage =
@@ -93,4 +149,17 @@ public class SendMessageUseCase(
             )
             emit(SendMessageEvent.Failed(error.message ?: "unknown"))
         }
+
+    private companion object {
+        private const val SYSTEM_PROMPT =
+            "You are a concise Android AI agent. Use tools when they are needed."
+    }
 }
+
+private fun Message.toLlmMessage(): LlmMessage? =
+    when (role) {
+        MessageRole.USER -> LlmMessage("user", content)
+        MessageRole.ASSISTANT -> LlmMessage("assistant", content)
+        MessageRole.TOOL -> LlmMessage("user", "Tool result (${id.value}): $content")
+        MessageRole.SYSTEM -> null
+    }

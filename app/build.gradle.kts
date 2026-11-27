@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":feature:chat:ui"))
     implementation(project(":feature:chat:impl"))
     implementation(project(":feature:chat:api"))
+    implementation(project(":feature:tools:impl"))
     implementation(project(":adapter:llm-http"))
     implementation(project(":adapter:llm-fake"))
     implementation(project(":adapter:storage-room"))
