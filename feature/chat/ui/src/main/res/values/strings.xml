@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_ui_placeholder">chat</string>
+    <string name="chat_ui_input_hint">Message</string>
+    <string name="chat_ui_send">Send</string>
+    <string name="chat_ui_stop">Stop</string>
+    <string name="chat_ui_streaming">Assistant is responding…</string>
+    <string name="chat_ui_empty">No messages yet. Ask something to get started.</string>
+    <string name="chat_ui_role_user">You</string>
+    <string name="chat_ui_role_assistant">Assistant</string>
+    <string name="chat_ui_role_tool">Tool</string>
+    <string name="chat_ui_role_system">System</string>
 </resources>
