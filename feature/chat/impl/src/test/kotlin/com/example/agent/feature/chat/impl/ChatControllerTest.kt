@@ -6,6 +6,7 @@ import com.example.agent.application.IdGenerator
 import com.example.agent.application.LlmChunk
 import com.example.agent.application.LlmGateway
 import com.example.agent.application.LlmRequest
+import com.example.agent.application.LlmToolCall
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.application.TimeProvider
 import com.example.agent.application.ToolRegistryPort
@@ -14,6 +15,7 @@ import com.example.agent.application.ToolSpec
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
+import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
@@ -23,6 +25,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChatControllerTest {
@@ -72,6 +77,72 @@ class ChatControllerTest {
             assertEquals("hello", state.messages[0].content)
             assertEquals("Echo: hello", state.messages[1].content)
         }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `tool call waits for approval and executes on approve`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            emit(
+                                                LlmChunk(
+                                                    toolCalls =
+                                                        listOf(
+                                                            LlmToolCall(
+                                                                id = "call-1",
+                                                                name = "get_current_time",
+                                                                argumentsJson = "{}",
+                                                            ),
+                                                        ),
+                                                ),
+                                            )
+                                        }
+                                },
+                            conversations = repository,
+                            tools = TimeTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = TimeTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("what time is it?")
+            advanceUntilIdle()
+
+            assertNotNull(controller.state.value.pendingToolCall)
+            assertFalse(controller.state.value.isStreaming)
+
+            controller.approveToolCall()
+            advanceUntilIdle()
+
+            val state = controller.state.value
+            assertNull(state.pendingToolCall)
+            assertFalse(state.isToolRunning)
+            assertTrue(
+                state.messages.any {
+                    it.role == MessageRole.TOOL && it.content == "12:00"
+                },
+            )
+        }
 }
 
 private class InMemoryRepository : ConversationRepository {
@@ -105,4 +176,10 @@ private object EmptyTools : ToolRegistryPort {
     override fun tools(): List<ToolSpec> = emptyList()
 
     override suspend fun execute(call: ToolCall): ToolResult = ToolResult(call.id.value, "")
+}
+
+private object TimeTools : ToolRegistryPort {
+    override fun tools(): List<ToolSpec> = listOf(ToolSpec("get_current_time", "time", """{"type":"object"}"""))
+
+    override suspend fun execute(call: ToolCall): ToolResult = ToolResult(call.id.value, "12:00")
 }
