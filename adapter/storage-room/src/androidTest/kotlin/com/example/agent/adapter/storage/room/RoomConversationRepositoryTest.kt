@@ -1,0 +1,133 @@
+package com.example.agent.adapter.storage.room
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.agent.domain.Conversation
+import com.example.agent.domain.ConversationId
+import com.example.agent.domain.Message
+import com.example.agent.domain.MessageId
+import com.example.agent.domain.MessageRole
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RoomConversationRepositoryTest {
+    private lateinit var database: AgentDatabase
+    private lateinit var repository: RoomConversationRepository
+    private lateinit var dao: ConversationDao
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database =
+            Room
+                .inMemoryDatabaseBuilder(context, AgentDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+        dao = database.conversationDao()
+        repository = RoomConversationRepository(dao)
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun loadReturnsEmptyConversationWhenMissing() =
+        runBlocking {
+            val conversationId = ConversationId("missing")
+
+            assertEquals(
+                Conversation(id = conversationId, messages = emptyList()),
+                repository.load(conversationId),
+            )
+            assertNull(dao.getConversation(conversationId.value))
+        }
+
+    @Test
+    fun appendPreservesOrderAndAssignsSequentialSequence() =
+        runBlocking {
+            val conversationId = ConversationId("conversation-1")
+            val messages =
+                listOf(
+                    message(id = "message-1", role = MessageRole.USER, content = "hello"),
+                    message(id = "message-2", role = MessageRole.ASSISTANT, content = "hi"),
+                    message(id = "message-3", role = MessageRole.TOOL, content = "tool result"),
+                )
+
+            messages.forEach { repository.append(conversationId, it) }
+
+            val loaded = repository.load(conversationId)
+            assertEquals(conversationId, loaded.id)
+            assertEquals(messages, loaded.messages)
+            assertEquals(2L, dao.maxSequence(conversationId.value))
+            assertEquals(1, dao.conversationCount())
+            assertEquals(3, dao.messageCount())
+        }
+
+    @Test
+    fun appendDoesNotDuplicateConversationRow() =
+        runBlocking {
+            val conversationId = ConversationId("conversation-2")
+
+            repository.append(conversationId, message(id = "message-4", role = MessageRole.USER, content = "a"))
+            repository.append(conversationId, message(id = "message-5", role = MessageRole.ASSISTANT, content = "b"))
+
+            assertEquals(1, dao.conversationCount())
+            assertEquals(2, dao.messageCount())
+        }
+
+    @Test
+    fun conversationsAreIsolated() =
+        runBlocking {
+            val first = ConversationId("conversation-a")
+            val second = ConversationId("conversation-b")
+            val firstMessages =
+                listOf(
+                    message(id = "a-1", role = MessageRole.USER, content = "first"),
+                    message(id = "a-2", role = MessageRole.SYSTEM, content = "system"),
+                )
+            val secondMessage = message(id = "b-1", role = MessageRole.ASSISTANT, content = "second")
+
+            firstMessages.forEach { repository.append(first, it) }
+            repository.append(second, secondMessage)
+
+            assertEquals(firstMessages, repository.load(first).messages)
+            assertEquals(listOf(secondMessage), repository.load(second).messages)
+            assertEquals(2, dao.conversationCount())
+        }
+
+    @Test
+    fun clearAllRemovesConversationsAndMessages() =
+        runBlocking {
+            repository.append(
+                ConversationId("conversation-3"),
+                message(id = "message-6", role = MessageRole.USER, content = "hello"),
+            )
+
+            dao.clearAll()
+
+            assertEquals(0, dao.conversationCount())
+            assertEquals(0, dao.messageCount())
+            assertEquals(emptyList<Message>(), repository.load(ConversationId("conversation-3")).messages)
+        }
+
+    private fun message(
+        id: String,
+        role: MessageRole,
+        content: String,
+    ): Message =
+        Message(
+            id = MessageId(id),
+            role = role,
+            content = content,
+        )
+}
