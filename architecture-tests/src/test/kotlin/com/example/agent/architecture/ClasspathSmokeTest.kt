@@ -1,7 +1,7 @@
 package com.example.agent.architecture
 
-import com.example.agent.adapter.llm.FakeLlmGateway
-import com.example.agent.adapter.storage.InMemoryConversationRepository
+import com.example.agent.adapter.llm.fake.FakeLlmGateway
+import com.example.agent.adapter.storage.memory.InMemoryConversationRepository
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.contract.SendMessageRequest
 import com.example.agent.domain.Conversation

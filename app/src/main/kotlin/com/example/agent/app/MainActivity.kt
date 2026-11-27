@@ -1,135 +1,80 @@
 package com.example.agent.app
 
-import android.app.Activity
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.TextView
-import com.example.agent.adapter.llm.FakeLlmGateway
-import com.example.agent.adapter.storage.InMemoryConversationRepository
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.example.agent.adapter.llm.fake.FakeLlmGateway
+import com.example.agent.adapter.llm.http.OpenAiCompatibleLlmGateway
+import com.example.agent.adapter.storage.room.AgentDatabase
+import com.example.agent.adapter.storage.room.RoomConversationRepository
+import com.example.agent.application.LlmGateway
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.domain.ConversationId
-import com.example.agent.feature.chat.api.ChatUiState
 import com.example.agent.feature.chat.impl.ChatController
-import com.example.agent.feature.tools.impl.EmptyToolRegistry
+import com.example.agent.feature.chat.ui.ChatScreen
 import com.example.agent.observability.noop.NoopTelemetry
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
-class MainActivity : Activity() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
+class MainActivity : ComponentActivity() {
     private val telemetry = NoopTelemetry()
     private val time = SystemTimeProvider()
-    private val chat =
+
+    private val database by lazy {
+        AgentDatabase.create(applicationContext)
+    }
+
+    private val llm: LlmGateway by lazy {
+        if (BuildConfig.LLM_BASE_URL.isBlank() || BuildConfig.LLM_API_KEY.isBlank()) {
+            FakeLlmGateway()
+        } else {
+            OpenAiCompatibleLlmGateway(
+                baseUrl = BuildConfig.LLM_BASE_URL,
+                apiKey = BuildConfig.LLM_API_KEY,
+                model = BuildConfig.LLM_MODEL,
+                client =
+                    OkHttpClient
+                        .Builder()
+                        .connectTimeout(30, TimeUnit.SECONDS)
+                        .readTimeout(0, TimeUnit.MILLISECONDS)
+                        .build(),
+            )
+        }
+    }
+
+    private val chat by lazy {
         ChatController(
             sendMessage =
                 SendMessageUseCase(
-                    llm = FakeLlmGateway(),
-                    conversations = InMemoryConversationRepository(),
+                    llm = llm,
+                    conversations = RoomConversationRepository(database.conversationDao()),
                     telemetry = telemetry,
                     ids = UuidIdGenerator(),
                     time = time,
                 ),
-            scope = scope,
+            scope = lifecycleScope,
             telemetry = telemetry,
             time = time,
             conversationId = ConversationId("default"),
         )
-
-    private lateinit var messagesView: TextView
-    private lateinit var statusView: TextView
-    private lateinit var input: EditText
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val toolCount = EmptyToolRegistry().availableTools().size
-        messagesView =
-            TextView(this).apply {
-                textSize = 16f
-                setPadding(24, 24, 24, 24)
-            }
-        statusView =
-            TextView(this).apply {
-                text = "tools=$toolCount"
-                setPadding(24, 0, 24, 8)
-            }
-        input =
-            EditText(this).apply {
-                hint = "Ask the agent..."
-            }
-        val send =
-            Button(this).apply {
-                text = "Send"
-                setOnClickListener {
-                    chat.send(input.text.toString())
-                    input.setText("")
-                }
-            }
-        val cancel =
-            Button(this).apply {
-                text = "Cancel"
-                setOnClickListener { chat.cancel() }
-            }
-
-        val buttons =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.END
-                addView(send)
-                addView(cancel)
-            }
-
-        val root =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(statusView)
-                addView(
-                    messagesView,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        0,
-                        1f,
-                    ),
+        setContent {
+            MaterialTheme {
+                val state by chat.state.collectAsStateWithLifecycle()
+                ChatScreen(
+                    state = state,
+                    onSend = chat::send,
+                    onCancel = chat::cancel,
                 )
-                addView(input)
-                addView(buttons)
             }
-
-        setContentView(root)
-
-        scope.launch {
-            chat.state.collect(::render)
         }
-    }
-
-    private fun render(state: ChatUiState) {
-        messagesView.text =
-            state.messages.joinToString("\n\n") { message ->
-                "${message.role}: ${message.content}"
-            }
-        statusView.text =
-            buildString {
-                append("tools=")
-                append(EmptyToolRegistry().availableTools().size)
-                if (state.isStreaming) {
-                    append(" | streaming")
-                }
-                state.error?.let {
-                    append(" | error=")
-                    append(it)
-                }
-            }
-    }
-
-    override fun onDestroy() {
-        scope.cancel()
-        super.onDestroy()
     }
 }

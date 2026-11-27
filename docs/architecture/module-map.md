@@ -2,7 +2,7 @@
 
 - 日期：2026-11-28
 - 架构：App 内逻辑微服务 + 六边形
-- 状态：可构建骨架，不是最终功能全集
+- 状态：真实 LLM/Room/Compose 垂直切片已跑通
 
 ## 1. 模块
 
@@ -15,10 +15,13 @@
 :observability:impl-noop     Kotlin JVM，NoopTelemetry
 :feature:chat:api            Kotlin JVM，ChatFeature/ChatUiState
 :feature:chat:impl           Android library，ChatController
+:feature:chat:ui             Android library，Compose ChatScreen
 :feature:tools:api           Kotlin JVM，ToolRegistry
 :feature:tools:impl          Android library，EmptyToolRegistry
 :adapter:llm-fake            Kotlin JVM，FakeLlmGateway
-:adapter:storage-memory      Kotlin JVM，InMemoryConversationRepository
+:adapter:llm-http            Kotlin JVM，OpenAI-compatible HTTP/SSE
+:adapter:storage-memory      Kotlin JVM，内存会话存储
+:adapter:storage-room        Android library，Room 2.8.5 持久化
 :architecture-tests          Kotlin JVM，Konsist + ArchUnit
 ```
 
@@ -26,13 +29,19 @@
 
 ```text
 :app
+ ├── :feature:chat:ui
  ├── :feature:chat:impl
- ├── :feature:tools:impl
+ ├── :feature:chat:api
+ ├── :adapter:llm-http
  ├── :adapter:llm-fake
- ├── :adapter:storage-memory
+ ├── :adapter:storage-room
  ├── :observability:impl-noop
  ├── :observability:api
  ├── :core:application
+ └── :core:domain
+
+:feature:chat:ui
+ ├── :feature:chat:api
  └── :core:domain
 
 :feature:chat:impl
@@ -41,24 +50,27 @@
  ├── :core:domain
  └── :observability:api
 
-:core:application
- ├── :core:domain
- └── :observability:api
-
+:adapter:llm-http       -> :core:application
 :adapter:llm-fake       -> :core:application
+:adapter:storage-room   -> :core:application, :core:domain
 :adapter:storage-memory -> :core:application, :core:domain
 :feature:tools:impl     -> :feature:tools:api
 :observability:impl-noop-> :observability:api
+
+:core:application
+ ├── :core:domain
+ └── :observability:api
 ```
 
 ## 3. 规则
 
-1. `core:*`、`feature:*:api`、`observability:api`、`adapter:*` 为 Kotlin JVM，不引用 Android。
+1. `core:*`、`feature:*:api`、`observability:api`、`adapter:llm-*`、`adapter:storage-memory` 为 Kotlin JVM，不引用 Android。
 2. 其他 feature 只能依赖 `feature:*:api`，不得依赖 `feature:*:impl`。
-3. `:app` 是唯一组合根；feature 不自行创建 adapter。
+3. `:app` 是唯一组合根；feature/UI 不自行创建 adapter。
 4. 契约模块启用 `explicitApi()` + BCV；公共 API 变更走 `apiDump` + 评审。
 5. 领域/应用层不出现 Retrofit/Room/DataStore/Android 类型。
-6. `architecture-tests` 只作为测试依赖，不进入 APK。
+6. UI 不依赖 adapter/impl；UI 只接收 `ChatUiState` 并回调。
+7. `architecture-tests` 只作为测试依赖，不进入 APK。
 
 ## 4. 门禁映射
 
@@ -71,12 +83,10 @@
 | 依赖卫生 | dependency-analysis | `buildHealth` |
 | 代码规范 | ktlint/detekt/Lint | `check` |
 
-## 5. 待补
+## 5. 当前边界
 
-- 真实 HTTP LLM adapter（云端 API/SSE）。
-- Room 3 持久化 adapter + 迁移。
-- Compose UI + Chat feature 真实界面。
-- `ToolArgumentValidator` + JSON Schema。
-- `TelemetryPort` 的 OTel adapter（等 compileSdk 37 / 版本支持）。
-- `eval` 模块与 golden task。
-- Hilt/Koin 评估。
+- LLM 只发单轮 user prompt；不发送历史/system/tool calls。
+- 只解析 `delta.content`，忽略 `reasoning_content`。
+- Room schema v1，无迁移。
+- `feature:tools` 未接真实工具/JSON Schema/审批。
+- 无 Telemetry/评测实现。

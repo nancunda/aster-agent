@@ -15,10 +15,13 @@ class KonsistArchitectureTest {
             val observability = Layer("Observability", "com.example.agent.observability..")
             val chatApi = Layer("ChatApi", "com.example.agent.feature.chat.api..")
             val chatImpl = Layer("ChatImpl", "com.example.agent.feature.chat.impl..")
+            val chatUi = Layer("ChatUi", "com.example.agent.feature.chat.ui..")
             val toolsApi = Layer("ToolsApi", "com.example.agent.feature.tools.api..")
             val toolsImpl = Layer("ToolsImpl", "com.example.agent.feature.tools.impl..")
-            val llm = Layer("LlmAdapter", "com.example.agent.adapter.llm..")
-            val storage = Layer("StorageAdapter", "com.example.agent.adapter.storage..")
+            val llmFake = Layer("LlmFake", "com.example.agent.adapter.llm.fake..")
+            val llmHttp = Layer("LlmHttp", "com.example.agent.adapter.llm.http..")
+            val storageMemory = Layer("StorageMemory", "com.example.agent.adapter.storage.memory..")
+            val storageRoom = Layer("StorageRoom", "com.example.agent.adapter.storage.room..")
             val app = Layer("App", "com.example.agent.app..")
 
             domain.doesNotDependOn(
@@ -27,10 +30,13 @@ class KonsistArchitectureTest {
                 observability,
                 chatApi,
                 chatImpl,
+                chatUi,
                 toolsApi,
                 toolsImpl,
-                llm,
-                storage,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
                 app,
             )
             contract.doesNotDependOn(
@@ -39,15 +45,29 @@ class KonsistArchitectureTest {
                 observability,
                 chatApi,
                 chatImpl,
+                chatUi,
                 toolsApi,
                 toolsImpl,
-                llm,
-                storage,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
                 app,
             )
 
             application.dependsOn(domain, contract, observability)
-            application.doesNotDependOn(chatApi, chatImpl, toolsApi, toolsImpl, llm, storage, app)
+            application.doesNotDependOn(
+                chatApi,
+                chatImpl,
+                chatUi,
+                toolsApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
+                app,
+            )
 
             chatApi.dependsOn(domain)
             chatApi.doesNotDependOn(
@@ -55,15 +75,42 @@ class KonsistArchitectureTest {
                 application,
                 observability,
                 chatImpl,
+                chatUi,
                 toolsApi,
                 toolsImpl,
-                llm,
-                storage,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
                 app,
             )
 
             chatImpl.dependsOn(chatApi, application, domain, contract, observability)
-            chatImpl.doesNotDependOn(toolsApi, toolsImpl, llm, storage, app)
+            chatImpl.doesNotDependOn(
+                chatUi,
+                toolsApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
+                app,
+            )
+
+            chatUi.dependsOn(chatApi, domain)
+            chatUi.doesNotDependOn(
+                contract,
+                application,
+                observability,
+                chatImpl,
+                toolsApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
+                app,
+            )
 
             toolsApi.doesNotDependOn(
                 domain,
@@ -72,9 +119,12 @@ class KonsistArchitectureTest {
                 observability,
                 chatApi,
                 chatImpl,
+                chatUi,
                 toolsImpl,
-                llm,
-                storage,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
                 app,
             )
 
@@ -86,37 +136,89 @@ class KonsistArchitectureTest {
                 observability,
                 chatApi,
                 chatImpl,
-                llm,
-                storage,
+                chatUi,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
                 app,
             )
 
-            llm.dependsOn(application)
-            llm.doesNotDependOn(
+            llmFake.dependsOn(application)
+            llmFake.doesNotDependOn(
                 domain,
                 contract,
                 observability,
                 chatApi,
                 chatImpl,
+                chatUi,
                 toolsApi,
                 toolsImpl,
-                storage,
+                llmHttp,
+                storageMemory,
+                storageRoom,
                 app,
             )
 
-            storage.dependsOn(application, domain)
-            storage.doesNotDependOn(
+            llmHttp.dependsOn(application)
+            llmHttp.doesNotDependOn(
+                domain,
                 contract,
                 observability,
                 chatApi,
                 chatImpl,
+                chatUi,
                 toolsApi,
                 toolsImpl,
-                llm,
+                llmFake,
+                storageMemory,
+                storageRoom,
                 app,
             )
 
-            app.dependsOn(chatImpl, toolsImpl, llm, storage, observability, application, domain, contract)
+            storageMemory.dependsOn(application, domain)
+            storageMemory.doesNotDependOn(
+                contract,
+                observability,
+                chatApi,
+                chatImpl,
+                chatUi,
+                toolsApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageRoom,
+                app,
+            )
+
+            storageRoom.dependsOn(application, domain)
+            storageRoom.doesNotDependOn(
+                contract,
+                observability,
+                chatApi,
+                chatImpl,
+                chatUi,
+                toolsApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                app,
+            )
+
+            app.dependsOn(
+                chatImpl,
+                chatUi,
+                chatApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageRoom,
+                observability,
+                application,
+                domain,
+                contract,
+            )
         }
     }
 }

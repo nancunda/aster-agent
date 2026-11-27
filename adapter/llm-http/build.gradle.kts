@@ -19,12 +19,15 @@ detekt {
 dependencies {
     api(project(":core:application"))
     api(libs.kotlinx.coroutines.core)
+    api(libs.okhttp)
 
-    implementation(libs.okhttp)
     implementation(libs.okhttp.sse)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.serialization.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver3)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okio)
+    testImplementation(project(":core:domain"))
 }

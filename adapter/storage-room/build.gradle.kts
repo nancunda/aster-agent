@@ -41,13 +41,15 @@ dependencies {
     api(project(":core:application"))
     api(project(":core:domain"))
 
-    implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.room.runtime)
+    api(libs.kotlinx.coroutines.core)
+    api(libs.room.runtime)
+    implementation(libs.room.common)
+    implementation(libs.androidx.collection)
+    implementation(libs.androidx.sqlite)
     ksp(libs.room.compiler)
 
-    androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.monitor)
     androidTestImplementation(libs.junit)
+    androidTestRuntimeOnly(libs.androidx.test.runner)
 }

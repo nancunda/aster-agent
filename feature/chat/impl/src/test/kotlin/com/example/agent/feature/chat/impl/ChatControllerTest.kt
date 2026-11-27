@@ -23,44 +23,51 @@ import org.junit.Test
 class ChatControllerTest {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
-    fun `send streams assistant message and clears streaming flag`() = runTest {
-        val controller = ChatController(
-            sendMessage = SendMessageUseCase(
-                llm = object : LlmGateway {
-                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow {
-                        emit(LlmChunk("Echo: "))
-                        emit(LlmChunk(request.prompt))
-                    }
-                },
-                conversations = InMemoryRepository(),
-                telemetry = NoopTelemetry(),
-                ids = SequentialIds(),
-                time = FixedTime,
-            ),
-            scope = this,
-            telemetry = NoopTelemetry(),
-            time = FixedTime,
-            conversationId = ConversationId("test"),
-        )
+    fun `send streams assistant message and clears streaming flag`() =
+        runTest {
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            emit(LlmChunk("Echo: "))
+                                            emit(LlmChunk(request.prompt))
+                                        }
+                                },
+                            conversations = InMemoryRepository(),
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
 
-        controller.send("hello")
-        advanceUntilIdle()
+            controller.send("hello")
+            advanceUntilIdle()
 
-        val state = controller.state.value
-        assertFalse(state.isStreaming)
-        assertEquals(2, state.messages.size)
-        assertEquals("hello", state.messages[0].content)
-        assertEquals("Echo: hello", state.messages[1].content)
-    }
+            val state = controller.state.value
+            assertFalse(state.isStreaming)
+            assertEquals(2, state.messages.size)
+            assertEquals("hello", state.messages[0].content)
+            assertEquals("Echo: hello", state.messages[1].content)
+        }
 }
 
 private class InMemoryRepository : ConversationRepository {
     private val messages = mutableListOf<Message>()
 
-    override suspend fun load(id: ConversationId): Conversation =
-        Conversation(id, messages.toList())
+    override suspend fun load(id: ConversationId): Conversation = Conversation(id, messages.toList())
 
-    override suspend fun append(id: ConversationId, message: Message) {
+    override suspend fun append(
+        id: ConversationId,
+        message: Message,
+    ) {
         messages += message
     }
 }

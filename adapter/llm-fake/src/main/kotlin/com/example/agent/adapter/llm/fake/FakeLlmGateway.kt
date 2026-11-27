@@ -1,4 +1,4 @@
-package com.example.agent.adapter.llm
+package com.example.agent.adapter.llm.fake
 
 import com.example.agent.application.LlmChunk
 import com.example.agent.application.LlmGateway

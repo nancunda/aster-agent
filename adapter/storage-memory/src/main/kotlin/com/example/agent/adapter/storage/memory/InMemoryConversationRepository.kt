@@ -1,4 +1,4 @@
-package com.example.agent.adapter.storage
+package com.example.agent.adapter.storage.memory
 
 import com.example.agent.application.ConversationRepository
 import com.example.agent.domain.Conversation
