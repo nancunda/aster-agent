@@ -17,4 +17,7 @@ dependencies {
     api(project(":core:domain"))
     api(project(":observability:api"))
     api(libs.kotlinx.coroutines.core)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
