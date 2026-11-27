@@ -56,9 +56,34 @@ feat/llm-http
 - [ ] 模拟器跑 `connectedDebugAndroidTest`。
 - [ ] 更新 ADR/README。
 
-## 6. 风险
+## 6. 第二轮并行（多轮 + 工具调用）
+
+平台契约分支：`feat/tool-contracts`（提交 `870dd34` 起）
+
+| Worktree | 分支 | 负责目录 | 任务 |
+|---|---|---|---|
+| `D:\Qwen-Agent\test\30\wt\llm-tools` | `feat/llm-tools` | `adapter/llm-http/**` | 多轮 messages + 流式 tool_calls 聚合 |
+| `D:\Qwen-Agent\test\30\wt\chat-ui-polish` | `feat/chat-ui-polish` | `feature/chat/ui/**` | 精致 Compose UI + 工具审批卡片 |
+
+契约冻结内容：
+
+- `LlmRequest.messages/tools`
+- `LlmChunk.toolCalls`
+- `ToolRegistryPort` / `ToolSpec` / `ToolResult`
+- `ChatUiState.pendingToolCall/isToolRunning`
+- `ChatFeature.approveToolCall/denyToolCall`
+- `ChatMessage.timestampMillis`
+
+主线程负责：`ChatController`、`ExecuteToolUseCase`、`DefaultToolRegistry`、app 集成、architecture-tests。
+
+合并顺序：`feat/llm-tools` → `feat/chat-ui-polish` → app integration。  
+共享文件仍由主线程修改；子任务只改各自模块目录。
+
+## 7. 风险
 
 - 三个 Gradle 构建并发可能吃内存；使用 `--max-workers=2`，失败则串行。
 - Room/KSP 版本组合可能不兼容；任务允许 KAPT 回退并记录。
 - Compose 1.11.4 与 Kotlin 2.3.21 的 Compose compiler 兼容性需模块构建验证。
 - 子任务完成后，主线程必须检查没有越界修改共享文件。
+- 工具调用需要审批，不能自动执行；生产前需补权限 scope/参数策略/沙箱。
+
