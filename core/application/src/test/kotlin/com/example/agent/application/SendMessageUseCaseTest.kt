@@ -3,6 +3,7 @@ package com.example.agent.application
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
+import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
@@ -75,6 +76,63 @@ class SendMessageUseCaseTest {
             val failed = events.filterIsInstance<SendMessageEvent.Failed>().single()
             assertEquals("boom", failed.reason)
             assertTrue(telemetry.events.any { it.name == "chat.failed" })
+        }
+
+    @Test
+    fun `sends system prompt, history and current user message`() =
+        runTest {
+            val repository = FakeConversationRepository()
+            repository.messages +=
+                Message(
+                    id = MessageId("old-user"),
+                    role = MessageRole.USER,
+                    content = "old question",
+                )
+            repository.messages +=
+                Message(
+                    id = MessageId("old-assistant"),
+                    role = MessageRole.ASSISTANT,
+                    content = "old answer",
+                )
+
+            var captured: LlmRequest? = null
+            val useCase =
+                SendMessageUseCase(
+                    llm =
+                        object : LlmGateway {
+                            override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                flow {
+                                    captured = request
+                                    emit(LlmChunk("ok"))
+                                }
+                        },
+                    conversations = repository,
+                    tools =
+                        object : ToolRegistryPort {
+                            override fun tools(): List<ToolSpec> =
+                                listOf(
+                                    ToolSpec(
+                                        name = "get_current_time",
+                                        description = "time",
+                                        parametersJson = "{}",
+                                    ),
+                                )
+
+                            override suspend fun execute(call: ToolCall): ToolResult = ToolResult(call.id.value, "")
+                        },
+                    telemetry = RecordingTelemetry(),
+                    ids = SequentialIdGenerator(),
+                    time = FixedTimeProvider(),
+                )
+
+            useCase(SendMessageCommand(conversationId, "new question")).toList()
+
+            val request = requireNotNull(captured)
+            assertEquals(listOf("system", "user", "assistant", "user"), request.messages.map { it.role })
+            assertEquals("old question", request.messages[1].content)
+            assertEquals("old answer", request.messages[2].content)
+            assertEquals("new question", request.messages[3].content)
+            assertEquals("get_current_time", request.tools.single().name)
         }
 
     @Test

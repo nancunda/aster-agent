@@ -20,36 +20,38 @@ class DefaultToolRegistryTest {
     }
 
     @Test
-    fun `executes current time tool`() = runTest {
-        val registry = DefaultToolRegistry()
+    fun `executes current time tool`() =
+        runTest {
+            val registry = DefaultToolRegistry()
 
-        val result =
-            registry.execute(
-                ToolCall(
-                    id = ToolCallId("call-1"),
-                    name = "get_current_time",
-                    argumentsJson = "{}",
-                ),
-            )
+            val result =
+                registry.execute(
+                    ToolCall(
+                        id = ToolCallId("call-1"),
+                        name = "get_current_time",
+                        argumentsJson = "{}",
+                    ),
+                )
 
-        assertEquals("call-1", result.callId)
-        assertFalse(result.isError)
-        assertTrue(result.content.isNotBlank())
-    }
+            assertEquals("call-1", result.callId)
+            assertFalse(result.isError)
+            assertTrue(result.content.isNotBlank())
+        }
 
     @Test
-    fun `returns error for unknown tool`() = runTest {
-        val registry = DefaultToolRegistry()
+    fun `returns error for unknown tool`() =
+        runTest {
+            val registry = DefaultToolRegistry()
 
-        val result =
-            registry.execute(
-                ToolCall(
-                    id = ToolCallId("call-2"),
-                    name = "missing_tool",
-                    argumentsJson = "{}",
-                ),
-            )
+            val result =
+                registry.execute(
+                    ToolCall(
+                        id = ToolCallId("call-2"),
+                        name = "missing_tool",
+                        argumentsJson = "{}",
+                    ),
+                )
 
-        assertTrue(result.isError)
-    }
+            assertTrue(result.isError)
+        }
 }
