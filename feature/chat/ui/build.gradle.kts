@@ -42,6 +42,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.unit)
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.compose.material3)
+    // Versionless on purpose: both are constrained by the Compose BOM (2026.06.01).
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.material:material-icons-core")
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.kotlinx.coroutines.core)
     implementation(project(":core:domain"))
