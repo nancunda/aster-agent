@@ -1,0 +1,10 @@
+style:
+  ForbiddenImport:
+    active: true
+    imports:
+      - 'android.*'
+      - 'androidx.*'
+      - 'retrofit2.*'
+      - 'androidx.room.*'
+      - 'androidx.datastore.*'
+    forbiddenPatterns: ''
