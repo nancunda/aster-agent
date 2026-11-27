@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.flow
 public class FakeLlmGateway : LlmGateway {
     override fun stream(request: LlmRequest): Flow<LlmChunk> =
         flow {
+            val prompt = request.messages.lastOrNull { it.role == "user" }?.content.orEmpty()
             emit(LlmChunk("Echo: "))
-            emit(LlmChunk(request.prompt))
+            emit(LlmChunk(prompt))
         }
 }
