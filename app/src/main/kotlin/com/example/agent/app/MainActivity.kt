@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onSend = chat::send,
                     onCancel = chat::cancel,
+                    onApproveToolCall = chat::approveToolCall,
+                    onDenyToolCall = chat::denyToolCall,
                 )
             }
         }
