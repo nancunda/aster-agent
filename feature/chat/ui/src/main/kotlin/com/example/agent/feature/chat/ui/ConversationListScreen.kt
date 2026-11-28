@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -67,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -97,6 +99,12 @@ public fun ConversationListScreen(
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showFab by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val hideSearchIme = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
 
     val trimmedQuery = searchQuery.trim()
     val filteredConversations =
@@ -128,6 +136,7 @@ public fun ConversationListScreen(
                     onOpenSettings = onOpenSettings,
                     onToggleSearch = {
                         if (searchActive) {
+                            hideSearchIme()
                             searchActive = false
                             searchQuery = ""
                         } else {
@@ -139,6 +148,7 @@ public fun ConversationListScreen(
                         if (searchQuery.isNotEmpty()) {
                             searchQuery = ""
                         } else {
+                            hideSearchIme()
                             searchActive = false
                         }
                     },
@@ -149,11 +159,21 @@ public fun ConversationListScreen(
                     state.error != null -> ErrorState(message = state.error.orEmpty())
                     trimmedQuery.isNotEmpty() && filteredConversations.isEmpty() ->
                         SearchEmptyState(query = trimmedQuery)
-                    state.conversations.isEmpty() -> EmptyHomeState(onNewConversation = onNewConversation)
+                    state.conversations.isEmpty() ->
+                        EmptyHomeState(
+                            onNewConversation = {
+                                hideSearchIme()
+                                onNewConversation()
+                            },
+                        )
+
                     else ->
                         ConversationList(
                             conversations = filteredConversations,
-                            onOpenConversation = onOpenConversation,
+                            onOpenConversation = { id ->
+                                hideSearchIme()
+                                onOpenConversation(id)
+                            },
                             onRequestDelete = { deleteTarget = it },
                         )
                 }
@@ -174,7 +194,10 @@ public fun ConversationListScreen(
                         },
             ) {
                 ExtendedFloatingActionButton(
-                    onClick = onNewConversation,
+                    onClick = {
+                        hideSearchIme()
+                        onNewConversation()
+                    },
                     modifier =
                         Modifier
                             .navigationBarsPadding()
@@ -276,7 +299,7 @@ private fun HomeHeader(
                             .testTag(ChatScreenTestTags.HOME_SEARCH),
                 ) {
                     Icon(
-                        imageVector = if (searchActive) Icons.Filled.Close else Icons.Filled.Search,
+                        imageVector = if (searchActive) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Search,
                         contentDescription =
                             stringResource(
                                 if (searchActive) {
@@ -288,18 +311,20 @@ private fun HomeHeader(
                         tint = colors.onSurfaceVariant,
                     )
                 }
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier =
-                        Modifier
-                            .size(48.dp)
-                            .testTag(ChatScreenTestTags.HOME_SETTINGS),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.chat_ui_open_settings),
-                        tint = colors.onSurfaceVariant,
-                    )
+                if (!searchActive) {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .testTag(ChatScreenTestTags.HOME_SETTINGS),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.chat_ui_open_settings),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             AnimatedVisibility(
@@ -338,26 +363,21 @@ private fun HomeHeader(
                             )
                         },
                         trailingIcon = {
-                            IconButton(
-                                onClick = onClearSearch,
-                                modifier =
-                                    Modifier
-                                        .size(48.dp)
-                                        .testTag(ChatScreenTestTags.HOME_SEARCH_CLEAR),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription =
-                                        stringResource(
-                                            if (searchQuery.isNotEmpty()) {
-                                                R.string.chat_ui_search_clear
-                                            } else {
-                                                R.string.chat_ui_search_close
-                                            },
-                                        ),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = colors.onSurfaceVariant,
-                                )
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = onClearSearch,
+                                    modifier =
+                                        Modifier
+                                            .size(48.dp)
+                                            .testTag(ChatScreenTestTags.HOME_SEARCH_CLEAR),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = stringResource(R.string.chat_ui_search_clear),
+                                        modifier = Modifier.size(18.dp),
+                                        tint = colors.onSurfaceVariant,
+                                    )
+                                }
                             }
                         },
                         singleLine = true,
@@ -390,7 +410,10 @@ private fun ConversationList(
     onOpenConversation: (String) -> Unit,
     onRequestDelete: (ConversationSummaryUi) -> Unit,
 ) {
-    CenteredContent(modifier = Modifier.fillMaxSize()) {
+    CenteredContent(
+        modifier = Modifier.fillMaxSize(),
+        fillHeight = true,
+    ) {
         LazyColumn(
             modifier =
                 Modifier
@@ -439,6 +462,14 @@ private fun ConversationCard(
         conversation.preview
             ?.takeIf(String::isNotBlank)
             ?: stringResource(R.string.chat_ui_conversation_no_preview)
+    val timeLabel =
+        if (conversation.updatedAtMillis > 0 &&
+            System.currentTimeMillis() - conversation.updatedAtMillis < 60_000L
+        ) {
+            stringResource(R.string.chat_ui_just_now)
+        } else {
+            relativeTime(conversation.updatedAtMillis)
+        }
 
     Surface(
         onClick = onClick,
@@ -470,7 +501,7 @@ private fun ConversationCard(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = relativeTime(conversation.updatedAtMillis),
+                        text = timeLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.outline,
                         maxLines = 1,

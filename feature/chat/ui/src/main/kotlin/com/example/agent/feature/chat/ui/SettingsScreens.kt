@@ -74,7 +74,10 @@ public fun SettingsScreen(
                 title = stringResource(R.string.chat_ui_settings_title),
                 onBack = onBack,
             )
-            CenteredContent(modifier = Modifier.fillMaxSize()) {
+            CenteredContent(
+                modifier = Modifier.fillMaxSize(),
+                fillHeight = true,
+            ) {
                 Column(
                     modifier =
                         Modifier
@@ -192,7 +195,10 @@ public fun PrivacyScreen(
                 title = stringResource(R.string.chat_ui_privacy_title),
                 onBack = onBack,
             )
-            CenteredContent(modifier = Modifier.fillMaxSize()) {
+            CenteredContent(
+                modifier = Modifier.fillMaxSize(),
+                fillHeight = true,
+            ) {
                 Column(
                     modifier =
                         Modifier
@@ -258,7 +264,10 @@ public fun AboutScreen(
                 title = stringResource(R.string.chat_ui_about_title),
                 onBack = onBack,
             )
-            CenteredContent(modifier = Modifier.fillMaxSize()) {
+            CenteredContent(
+                modifier = Modifier.fillMaxSize(),
+                fillHeight = true,
+            ) {
                 Column(
                     modifier =
                         Modifier

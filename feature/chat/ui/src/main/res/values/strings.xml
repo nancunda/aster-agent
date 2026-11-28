@@ -94,6 +94,7 @@
     <string name="chat_ui_home_empty_action">Start the first conversation</string>
     <string name="chat_ui_conversation_untitled">New conversation</string>
     <string name="chat_ui_conversation_no_preview">No messages yet</string>
+    <string name="chat_ui_just_now">Just now</string>
     <string name="chat_ui_delete_conversation">Delete</string>
     <string name="chat_ui_delete_title">Delete conversation?</string>
     <string name="chat_ui_delete_body">This removes “%1$s” and all of its messages from this device. It cannot be undone.</string>

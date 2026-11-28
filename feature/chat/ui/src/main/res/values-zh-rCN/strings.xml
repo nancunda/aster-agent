@@ -92,6 +92,7 @@
     <string name="chat_ui_home_empty_action">开始第一次对话</string>
     <string name="chat_ui_conversation_untitled">新对话</string>
     <string name="chat_ui_conversation_no_preview">还没有消息</string>
+    <string name="chat_ui_just_now">刚刚</string>
     <string name="chat_ui_delete_conversation">删除</string>
     <string name="chat_ui_delete_title">删除对话？</string>
     <string name="chat_ui_delete_body">这会从本设备删除“%1$s”及其全部消息，且无法撤销。</string>

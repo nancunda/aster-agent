@@ -63,6 +63,7 @@ public fun ReportsScreen(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth(),
+                    fillHeight = true,
                 ) {
                     Column(
                         modifier =

@@ -155,6 +155,7 @@ class ConversationListScreenTest {
 
         composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).performClick()
         composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).performTextInput("x")
         composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_CLEAR).assertHeightIsAtLeast(48.dp)
     }
 

@@ -205,6 +205,7 @@ public fun ChatScreen(
                     CenteredContent(
                         modifier = Modifier.fillMaxSize(),
                         maxWidth = ChatMaxWidth,
+                        fillHeight = true,
                     ) {
                         ChatMessageList(
                             state = state,
