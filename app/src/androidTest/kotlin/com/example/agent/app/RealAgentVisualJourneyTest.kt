@@ -407,7 +407,10 @@ class RealAgentVisualJourneyTest {
         private const val WAIT_TIMEOUT_MILLIS = 120_000L
         private const val FIRST_STEP_TIMEOUT_MILLIS = 20_000L
         private const val CAPTURE_SETTLE_MILLIS = 450L
-        private const val MAX_TOOL_STEPS = 4
+
+        // Two user turns: the controller limits each turn to 4, while this guard also covers
+        // models that repeat a read call in the follow-up turn.
+        private const val MAX_TOOL_STEPS = 6
         private const val ROLE_ASSISTANT = "ASSISTANT"
         private const val ROLE_TOOL = "TOOL"
         private const val ROLE_USER = "USER"

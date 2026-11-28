@@ -12,7 +12,6 @@
 
     <string name="chat_ui_empty_title">你好，我是 Aster Agent</string>
     <string name="chat_ui_empty_body">问问题、运行工具，或让我帮你规划一天。</string>
-    <string name="chat_ui_empty_illustration">友好的机器人助手插画</string>
     <string name="chat_ui_suggestion_time">现在几点？</string>
     <string name="chat_ui_suggestion_summarize">总结一段笔记</string>
     <string name="chat_ui_suggestion_plan">规划我的一天</string>
