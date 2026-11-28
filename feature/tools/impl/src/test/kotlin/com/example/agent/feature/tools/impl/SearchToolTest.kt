@@ -86,6 +86,71 @@ class SearchToolTest {
         }
 
     @Test
+    fun `ranks exact brand domain ahead of lookalikes`() =
+        runTest {
+            val search =
+                FakeWebSearch(
+                    results =
+                        listOf(
+                            WebSearchResult(
+                                title = "OpenAI Developers",
+                                url = "https://developersopenai.com/",
+                                snippet = "lookalike",
+                            ),
+                            WebSearchResult(
+                                title = "OpenAI",
+                                url = "https://openai.smapply.org/",
+                                snippet = "grant portal",
+                            ),
+                            WebSearchResult(
+                                title = "OpenAI",
+                                url = "https://openai.com/",
+                                snippet = "official",
+                            ),
+                        ),
+                )
+            val registry = testRegistry(temporaryFolder.root, webSearch = search)
+
+            val result =
+                registry.execute(
+                    toolCall(
+                        "search_web",
+                        """{"query":"OpenAI official website","max_results":3}""",
+                    ),
+                )
+
+            assertFalse(result.content, result.isError)
+            val officialIndex = result.content.indexOf("URL: https://openai.com/")
+            val lookalikeIndex = result.content.indexOf("URL: https://developersopenai.com/")
+            assertTrue("official=$officialIndex lookalike=$lookalikeIndex", officialIndex in 0 until lookalikeIndex)
+        }
+
+    @Test
+    fun `warns when an official query has no exact brand domain`() =
+        runTest {
+            val search =
+                FakeWebSearch(
+                    results =
+                        listOf(
+                            WebSearchResult(
+                                title = "OpenAI Developers",
+                                url = "https://developersopenai.com/",
+                                snippet = "lookalike",
+                            ),
+                        ),
+                )
+            val registry = testRegistry(temporaryFolder.root, webSearch = search)
+
+            val result =
+                registry.execute(
+                    toolCall("search_web", """{"query":"OpenAI official website"}"""),
+                )
+
+            assertFalse(result.isError)
+            assertTrue(result.content.contains("no exact-match domain"))
+        }
+
+    @Test
     fun `rejects blank query`() =
         runTest {
             val search = FakeWebSearch()

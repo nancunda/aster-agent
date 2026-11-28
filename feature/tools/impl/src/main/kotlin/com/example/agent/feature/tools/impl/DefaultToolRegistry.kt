@@ -62,7 +62,7 @@ public class DefaultToolRegistry(
             throw ToolArgumentException("Invalid arguments for search_web: query must not be blank")
         }
         val maxResults = arguments.optionalInt("max_results", min = 1, max = 8, default = 5)
-        val results = webSearch.search(query, maxResults)
+        val results = rankSearchResults(query, webSearch.search(query, maxResults))
         if (results.isEmpty()) {
             return errorResult(call, "No web results found for \"$query\". Try a different query.")
         }
@@ -80,6 +80,14 @@ public class DefaultToolRegistry(
                     append(result.url)
                     append("\n   Snippet: ")
                     append(result.snippet.ifBlank { "(no snippet)" })
+                }
+                if (query.contains("official", ignoreCase = true) &&
+                    !hasExactBrandDomain(query, results.first())
+                ) {
+                    append(
+                        "\n\nNote: no exact-match domain was found among these results; " +
+                            "verify official sources before relying on them.",
+                    )
                 }
             }
         return successResult(call, content)

@@ -28,7 +28,11 @@ may include smaller behavior changes.
 - Dynamic system prompt with current date/timezone, user-language policy,
   tool-use guidance, and safety boundaries.
 - Redrawn Agent avatar with orbit, visor, highlights, and size-aware detail.
-- 34 tool unit tests and live device verification for Bing search and URL fetch.
+- 36 tool unit tests and live device verification for Bing search and URL fetch.
+- Search result reranking by domain/token, with an explicit warning when an "official"
+  query has no exact brand domain.
+- Real user journey tests for web search, file write/read, command execution,
+  tool denial, and Chinese chat.
 
 ### Changed
 
