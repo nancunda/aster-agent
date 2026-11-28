@@ -36,7 +36,10 @@ public object ChatScreenTestTags {
     public const val SETTINGS_CLEAR_ALL: String = "settings_clear_all"
     public const val SETTINGS_CLEAR_ALL_CONFIRM: String = "settings_clear_all_confirm"
     public const val SETTINGS_ABOUT: String = "settings_about"
+    public const val SETTINGS_REPORTS: String = "settings_reports"
     public const val PRIVACY_OPEN_HOSTED: String = "privacy_open_hosted"
+    public const val REPORTS_LIST: String = "reports_list"
+    public const val REPORTS_EMPTY: String = "reports_empty"
 
     public fun message(id: String): String = "chat_message_$id"
 

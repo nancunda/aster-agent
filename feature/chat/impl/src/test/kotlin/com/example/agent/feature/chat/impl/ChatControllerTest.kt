@@ -521,7 +521,10 @@ class ChatControllerTest {
             controller.discard()
             advanceUntilIdle()
 
-            assertTrue(controller.state.value.messages.isEmpty())
+            assertTrue(
+                controller.state.value.messages
+                    .isEmpty(),
+            )
             val persisted = repository.load(ConversationId("test")).messages
             assertTrue(persisted.none { it.role == MessageRole.TOOL })
         }

@@ -18,6 +18,8 @@ import com.example.agent.domain.ConversationId
 import com.example.agent.feature.chat.impl.ChatController
 import com.example.agent.feature.chat.impl.ConversationListController
 import com.example.agent.feature.chat.ui.AgentTheme
+import com.example.agent.feature.chat.ui.ContentReportReason
+import com.example.agent.feature.chat.ui.ContentReportUi
 import com.example.agent.feature.tools.impl.DefaultToolRegistry
 import com.example.agent.observability.noop.NoopTelemetry
 import kotlinx.coroutines.launch
@@ -132,6 +134,18 @@ class MainActivity : ComponentActivity() {
                             reason = reason.name,
                             note = note,
                         )
+                    },
+                    onLoadReports = {
+                        contentReports.read().map { report ->
+                            ContentReportUi(
+                                reason =
+                                    runCatching {
+                                        ContentReportReason.valueOf(report.reason)
+                                    }.getOrDefault(ContentReportReason.OTHER),
+                                reportedAtMillis = report.reportedAtMillis,
+                                excerpt = report.excerpt,
+                            )
+                        }
                     },
                     appVersion = BuildConfig.VERSION_NAME,
                     modelName = BuildConfig.LLM_MODEL,

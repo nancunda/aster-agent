@@ -30,16 +30,19 @@ import com.example.agent.feature.chat.api.ConversationListFeature
 import com.example.agent.feature.chat.ui.AboutScreen
 import com.example.agent.feature.chat.ui.ChatScreen
 import com.example.agent.feature.chat.ui.ContentReportReason
+import com.example.agent.feature.chat.ui.ContentReportUi
 import com.example.agent.feature.chat.ui.ConversationListScreen
 import com.example.agent.feature.chat.ui.PrivacyConsentDialog
 import com.example.agent.feature.chat.ui.PrivacyScreen
 import com.example.agent.feature.chat.ui.R
+import com.example.agent.feature.chat.ui.ReportsScreen
 import com.example.agent.feature.chat.ui.SettingsScreen
 
 private const val ROUTE_HOME = "home"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PRIVACY = "privacy"
 private const val ROUTE_ABOUT = "about"
+private const val ROUTE_REPORTS = "reports"
 private const val ROUTE_CHAT_PREFIX = "chat:"
 
 /**
@@ -58,6 +61,7 @@ public fun AgentApp(
     onDeleteConversation: (String) -> Unit,
     onClearAllConversations: () -> Unit,
     onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit,
+    onLoadReports: () -> List<ContentReportUi>,
     appVersion: String,
     modelName: String,
     toolCount: Int,
@@ -133,6 +137,7 @@ public fun AgentApp(
                     onBack = ::pop,
                     onOpenPrivacy = { push(ROUTE_PRIVACY) },
                     onOpenAbout = { push(ROUTE_ABOUT) },
+                    onOpenReports = { push(ROUTE_REPORTS) },
                     onClearAllConversations = onClearAllConversations,
                 )
 
@@ -149,6 +154,14 @@ public fun AgentApp(
                     onBack = ::pop,
                     onOpenPrivacy = { push(ROUTE_PRIVACY) },
                 )
+
+            route == ROUTE_REPORTS -> {
+                val reports = remember(route) { onLoadReports() }
+                ReportsScreen(
+                    reports = reports,
+                    onBack = ::pop,
+                )
+            }
 
             route.startsWith(ROUTE_CHAT_PREFIX) ->
                 ChatRoute(
@@ -226,6 +239,6 @@ private fun routeDepth(route: String): Int =
     when {
         route == ROUTE_HOME -> 0
         route == ROUTE_SETTINGS || route.startsWith(ROUTE_CHAT_PREFIX) -> 1
-        route == ROUTE_PRIVACY || route == ROUTE_ABOUT -> 2
+        route == ROUTE_PRIVACY || route == ROUTE_ABOUT || route == ROUTE_REPORTS -> 2
         else -> 1
     }

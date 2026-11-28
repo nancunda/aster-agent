@@ -59,6 +59,7 @@ public fun SettingsScreen(
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
     onClearAllConversations: () -> Unit,
+    onOpenReports: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showClearAllConfirm by remember { mutableStateOf(false) }
@@ -90,10 +91,12 @@ public fun SettingsScreen(
                         modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_PRIVACY),
                     )
                     SettingsDivider()
-                    SettingsInfoRow(
+                    SettingsRow(
                         title = stringResource(R.string.chat_ui_settings_reports),
                         subtitle = stringResource(R.string.chat_ui_settings_reports_subtitle),
                         icon = Icons.Filled.Info,
+                        onClick = onOpenReports,
+                        modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_REPORTS),
                     )
                 }
 
@@ -315,7 +318,7 @@ public fun AboutScreen(
 }
 
 @Composable
-private fun SecondaryHeader(
+internal fun SecondaryHeader(
     title: String,
     onBack: () -> Unit,
 ) {

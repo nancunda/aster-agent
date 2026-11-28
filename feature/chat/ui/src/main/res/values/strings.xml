@@ -131,4 +131,9 @@
     <string name="chat_ui_about_details">Details</string>
     <string name="chat_ui_about_built_with">Built with Kotlin · Compose · Room</string>
     <string name="chat_ui_back">Back</string>
+
+    <string name="chat_ui_reports_title">AI response reports</string>
+    <string name="chat_ui_reports_intro">Reports are stored on this device and are not uploaded automatically. A future release will send them to the developer for review.</string>
+    <string name="chat_ui_reports_empty_title">No reports yet</string>
+    <string name="chat_ui_reports_empty_body">Open a response’s menu and choose “Report response” to flag harmful or unsafe output.</string>
 </resources>

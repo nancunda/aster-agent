@@ -32,9 +32,42 @@ class LocalContentReportStore(
         runCatching { file.appendText(entry.toString() + "\n") }
     }
 
+    /** Reads the local report queue, newest first. Malformed lines are ignored. */
+    @Synchronized
+    fun read(): List<StoredContentReport> {
+        if (!file.exists()) return emptyList()
+        return runCatching {
+            file
+                .readLines()
+                .mapNotNull(::parseReport)
+                .sortedByDescending(StoredContentReport::reportedAtMillis)
+        }.getOrDefault(emptyList())
+    }
+
+    @Synchronized
+    fun clear() {
+        runCatching { file.delete() }
+    }
+
+    private fun parseReport(line: String): StoredContentReport? =
+        runCatching {
+            val json = JSONObject(line)
+            StoredContentReport(
+                reason = json.optString("reason"),
+                reportedAtMillis = json.optLong("reportedAt"),
+                excerpt = json.optString("excerpt"),
+            )
+        }.getOrNull()
+
     private companion object {
         private const val FILE_NAME = "ai_content_reports.jsonl"
         private const val MAX_EXCERPT_CHARS = 2000
         private const val MAX_NOTE_CHARS = 1000
     }
 }
+
+data class StoredContentReport(
+    val reason: String,
+    val reportedAtMillis: Long,
+    val excerpt: String,
+)

@@ -128,4 +128,9 @@
     <string name="chat_ui_about_details">详细信息</string>
     <string name="chat_ui_about_built_with">Kotlin · Compose · Room</string>
     <string name="chat_ui_back">返回</string>
+
+    <string name="chat_ui_reports_title">AI 回复举报</string>
+    <string name="chat_ui_reports_intro">举报保存在本设备，不会自动上传。后续版本会发送给开发者审核。</string>
+    <string name="chat_ui_reports_empty_title">还没有举报</string>
+    <string name="chat_ui_reports_empty_body">打开回复的菜单并选择“举报回复”，即可标记有害或不安全内容。</string>
 </resources>
