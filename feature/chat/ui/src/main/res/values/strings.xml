@@ -63,7 +63,7 @@
     <string name="chat_ui_cancel">Cancel</string>
     <string name="chat_ui_close">Close</string>
 
-    <string name="chat_ui_privacy_policy_url" translatable="false">https://example.com/aster-agent/privacy</string>
+    <string name="chat_ui_privacy_policy_url" translatable="false">https://github.com/nancunda/aster-agent/blob/main/docs/privacy.md</string>
     <string name="chat_ui_privacy_unavailable">No browser is available to open the privacy policy.</string>
     <string name="chat_ui_about_title">About Aster Agent</string>
     <string name="chat_ui_about_body">A local-first AI assistant. Your chat history stays on this device; the messages needed for a reply are sent to your configured model provider.</string>
@@ -154,4 +154,33 @@
     <string name="chat_ui_reports_intro">Reports are stored on this device and are not uploaded automatically. A future release will send them to the developer for review.</string>
     <string name="chat_ui_reports_empty_title">No reports yet</string>
     <string name="chat_ui_reports_empty_body">Open a response’s menu and choose “Report response” to flag harmful or unsafe output.</string>
+
+    <string name="chat_ui_settings_model_service">Model service</string>
+    <string name="chat_ui_settings_model_service_subtitle_configured">Configured</string>
+    <string name="chat_ui_settings_model_service_subtitle_not_configured">Not configured</string>
+
+    <string name="chat_ui_model_settings_title">Model service</string>
+    <string name="chat_ui_model_status_configured">Configured</string>
+    <string name="chat_ui_model_status_not_configured">Not configured</string>
+    <string name="chat_ui_model_base_url">Base URL</string>
+    <string name="chat_ui_model_base_url_hint">https://api.example.com/v1</string>
+    <string name="chat_ui_model_name_label">Model</string>
+    <string name="chat_ui_model_name_hint">e.g. gpt-4o-mini</string>
+    <string name="chat_ui_model_api_key">API Key</string>
+    <string name="chat_ui_model_api_key_hint">Paste your API key</string>
+    <string name="chat_ui_model_api_key_keep">Leave blank to keep the saved key.</string>
+    <string name="chat_ui_model_api_key_security">Stored encrypted on this device.</string>
+    <string name="chat_ui_model_show_key">Show</string>
+    <string name="chat_ui_model_hide_key">Hide</string>
+    <string name="chat_ui_model_save">Save</string>
+    <string name="chat_ui_model_clear">Clear</string>
+    <string name="chat_ui_model_security_note">Your API key is encrypted on this device and only sent to the endpoint above. Do not use a shared key.</string>
+    <string name="chat_ui_model_error_url">Enter an https:// URL. http and localhost are not allowed.</string>
+    <string name="chat_ui_model_error_model">Enter a model name.</string>
+    <string name="chat_ui_model_error_api_key">Enter an API key.</string>
+    <string name="chat_ui_model_error_save">Could not save the configuration. Try again.</string>
+    <string name="chat_ui_model_not_configured_title">Model service not configured</string>
+    <string name="chat_ui_model_not_configured_body">Add your OpenAI-compatible endpoint and API key to start chatting.</string>
+    <string name="chat_ui_model_not_configured_short">Configure a model service to start chatting.</string>
+    <string name="chat_ui_model_configure_action">Configure model service</string>
 </resources>

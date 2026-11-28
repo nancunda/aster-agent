@@ -284,9 +284,10 @@ fun clear() {
 
 | 层 | 测试 | 数量 | 覆盖点 |
 |---|---|---|---|
-| Feature UI | `feature:chat:ui` 的 `ChatScreenTest` | 20 | 输入/发送、流式停止、审批卡片、工具执行中、工具风险标签、长工具结果展开/复制、Markdown 渲染、错误重试、空状态建议、隐私同意、清空会话、举报、标题/返回、触控目标 |
+| Feature UI | `feature:chat:ui` 的 `ChatScreenTest` | 21 | 输入/发送、流式停止、审批卡片、工具执行中、工具风险标签、长工具结果展开/复制、Markdown 渲染、错误重试、未配置模型引导、空状态建议、隐私同意、清空会话、举报、标题/返回、触控目标 |
 | Feature UI | `ConversationListScreenTest` | 8 | 空状态、列表打开、删除确认、设置入口、搜索过滤/清空/空态、触控目标 |
-| Feature UI | `SettingsScreensTest` | 5 | 隐私/关于/举报历史/清空全部、版本与模型 |
+| Feature UI | `SettingsScreensTest` | 6 | 隐私/关于/举报历史/清空全部、版本与模型、模型服务入口 |
+| Feature UI | `ModelSettingsScreenTest` | 6 | BYOK 输入、校验、保存、保留 Key、清除、48dp |
 | Feature UI | `ReportsScreenTest` | 2 | 空态、举报历史列表 |
 | Feature controller | `ConversationListControllerTest` | 2 | 列表映射、删除委托 |
 | Feature controller | `ChatControllerTest` | 12 | 审批、多工具顺序、取消落盘、discard、步数上限、清空、历史/标题恢复、失败重试、重试并发守卫等 |
@@ -298,6 +299,7 @@ fun clear() {
 | App instrumentation | `AppNavigationInstrumentedTest` | 5 | 首页、Settings/Privacy/About、新建会话、删除、清空全部 |
 | App instrumentation | `AgentAppFakeTest` | 6 | 纯 fake 渲染：首页→Chat、新建/发送、Settings/Privacy/About/Reports、清空、隐私同意 |
 | App instrumentation | `AgentViewModelRetentionTest` | 1 | Activity 重建后仍是同一 ViewModel/ChatController |
+| App instrumentation | `EncryptedLlmConfigStoreTest` | 4 | BYOK 配置往返、清除、密文、损坏数据 |
 | App instrumentation | `RealAgentJourneyTest` | 6（默认跳过） | 搜索、文件写读、命令、拒绝审批、中文对话、流式生成中旋转继续 |
 | App instrumentation | `RealAgentVisualJourneyTest` | 1（默认跳过） | 搜索→抓取→写文件→读回；真实截图证据 |
 | App instrumentation | `RealChatInstrumentedTest` | 2（默认跳过） | 真实 API 普通流式、审批→工具→继续生成；路径从会话列表新建会话进入 |

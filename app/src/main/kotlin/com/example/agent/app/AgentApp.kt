@@ -32,6 +32,8 @@ import com.example.agent.feature.chat.ui.ChatScreen
 import com.example.agent.feature.chat.ui.ContentReportReason
 import com.example.agent.feature.chat.ui.ContentReportUi
 import com.example.agent.feature.chat.ui.ConversationListScreen
+import com.example.agent.feature.chat.ui.ModelConfigUi
+import com.example.agent.feature.chat.ui.ModelSettingsScreen
 import com.example.agent.feature.chat.ui.PrivacyConsentDialog
 import com.example.agent.feature.chat.ui.PrivacyScreen
 import com.example.agent.feature.chat.ui.R
@@ -40,6 +42,7 @@ import com.example.agent.feature.chat.ui.SettingsScreen
 
 private const val ROUTE_HOME = "home"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_SETTINGS_MODEL = "settings/model"
 private const val ROUTE_PRIVACY = "privacy"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_REPORTS = "reports"
@@ -67,6 +70,9 @@ public fun AgentApp(
     toolCount: Int,
     consentGranted: Boolean,
     onAcceptConsent: () -> Unit,
+    modelConfig: ModelConfigUi = ModelConfigUi(),
+    onSaveModelConfig: (String, String, String) -> Boolean = { _, _, _ -> false },
+    onClearModelConfig: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var backStack by rememberSaveable { mutableStateOf(arrayListOf(ROUTE_HOME)) }
@@ -139,6 +145,17 @@ public fun AgentApp(
                     onOpenAbout = { push(ROUTE_ABOUT) },
                     onOpenReports = { push(ROUTE_REPORTS) },
                     onClearAllConversations = onClearAllConversations,
+                    modelConfig = modelConfig,
+                    onOpenModelSettings = { push(ROUTE_SETTINGS_MODEL) },
+                )
+
+            route == ROUTE_SETTINGS_MODEL ->
+                ModelSettingsScreen(
+                    modelConfig = modelConfig,
+                    onSave = onSaveModelConfig,
+                    onClear = onClearModelConfig,
+                    onBack = ::pop,
+                    onSaved = ::pop,
                 )
 
             route == ROUTE_PRIVACY ->
@@ -169,6 +186,8 @@ public fun AgentApp(
                     chatFeatures = chatFeatures,
                     appVersion = appVersion,
                     toolCount = toolCount,
+                    isModelConfigured = modelConfig.isConfigured,
+                    onOpenModelSettings = { push(ROUTE_SETTINGS_MODEL) },
                     onBack = ::pop,
                     onConversationCleared = onDeleteConversation,
                     onReportMessage = onReportMessage,
@@ -209,6 +228,8 @@ private fun ChatRoute(
     chatFeatures: ChatFeatureProvider,
     appVersion: String,
     toolCount: Int,
+    isModelConfigured: Boolean,
+    onOpenModelSettings: () -> Unit,
     onBack: () -> Unit,
     onConversationCleared: (String) -> Unit,
     onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit,
@@ -233,6 +254,8 @@ private fun ChatRoute(
         conversationTitle = state.conversationTitle,
         toolCount = toolCount,
         appVersion = appVersion,
+        isModelConfigured = isModelConfigured,
+        onOpenModelSettings = onOpenModelSettings,
     )
 }
 
@@ -240,6 +263,9 @@ private fun routeDepth(route: String): Int =
     when {
         route == ROUTE_HOME -> 0
         route == ROUTE_SETTINGS || route.startsWith(ROUTE_CHAT_PREFIX) -> 1
-        route == ROUTE_PRIVACY || route == ROUTE_ABOUT || route == ROUTE_REPORTS -> 2
+        route == ROUTE_PRIVACY ||
+            route == ROUTE_ABOUT ||
+            route == ROUTE_REPORTS ||
+            route == ROUTE_SETTINGS_MODEL -> 2
         else -> 1
     }

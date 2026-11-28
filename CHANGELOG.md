@@ -7,7 +7,7 @@ and this project intends to follow [Semantic Versioning](https://semver.org/).
 Before `1.0.0`, minor versions may include breaking changes and patch versions
 may include smaller behavior changes.
 
-## [Unreleased]
+## [0.1.0] - 2026-11-28
 
 ### Added
 
@@ -47,6 +47,19 @@ may include smaller behavior changes.
 - Assistant Markdown rendering for bold, italic, inline code, fenced code blocks,
   headings, and bullet lists.
 - Real rotation-during-streaming journey coverage.
+- Bring-your-own-model configuration: any OpenAI-compatible HTTPS endpoint,
+  model, and API key can be entered in Settings; the key is encrypted with
+  Android Keystore AES/GCM and never enters build artifacts.
+- Unconfigured-model guidance in the chat empty state and composer.
+- `v0.1.0` release identity: `io.github.nancunda.asteragent`, versionCode 1,
+  versionName 0.1.0, in-app privacy policy and GitHub-hosted policy.
+- Modular monolith with hexagonal boundaries; Room schema v3 with v1 → v2 → v3
+  migrations.
+- Architecture and quality gates: module graph assertion, Konsist, ArchUnit,
+  binary compatibility validation, detekt, ktlint, dependency-analysis, Android
+  Lint, and a local CI summary script.
+- JVM unit tests, Compose UI instrumentation, Room/migration instrumentation,
+  fake-driven app navigation tests, and opt-in real-API instrumentation.
 
 ### Changed
 
@@ -66,37 +79,12 @@ may include smaller behavior changes.
 - Empty legacy conversations are filtered from the hub.
 - Recent conversation timestamps show "Just now" instead of "0 minutes ago".
 
-## [0.1.0] - Unreleased
-
-> `0.1.0` has not been published. Entries below describe the current codebase
-> on `main`; they are not a claim of a published release, store listing, or
-> production deployment.
-
-### Added
-
-- Android/Kotlin/Compose app with a modular monolith and hexagonal architecture.
-- Streaming OpenAI-compatible HTTP/SSE LLM adapter with multi-turn messages and
-  streamed tool-call aggregation.
-- Standard tool loop: approval, execution, tool result submission, and
-  continuation, with a maximum of four tool steps per turn.
-- Multi-conversation navigation (list, chat, settings, privacy, about, reports)
-  with search entry, responsive content widths, edge-to-edge layout, dark mode,
-  Chinese resources, and 48dp touch targets.
-- Room persistence with schema v3 and v1 → v2 → v3 migrations.
-- Local privacy consent and AI response reporting, with the report queue stored
-  in app-private storage.
-- Release hardening: R8/shrink, conditional signing, `bundleRelease`, backup and
-  cleartext restrictions, and release builds that never embed a client LLM key.
-- Architecture and quality gates: module graph assertion, Konsist, ArchUnit,
-  binary compatibility validation, detekt, ktlint, dependency-analysis, Android
-  Lint, and a local CI summary script.
-- JVM unit tests, Compose UI instrumentation, Room/migration instrumentation,
-  fake-driven app navigation tests, and opt-in real-API instrumentation.
-
 ### Security
 
+- Release builds force `LLM_API_KEY=""`; the APK/AAB contains no developer LLM
+  key and does not read `local.properties`.
+- User-entered BYOK keys are encrypted at rest with Android Keystore AES/GCM and
+  sent only to the configured HTTPS endpoint.
 - `local.properties`, `keystore.properties`, and signing material are excluded
-  from version control.
-- Release builds use an invalid placeholder LLM endpoint unless a backend proxy
-  URL is explicitly configured; production must use a backend proxy or
-  short-lived tokens.
+  from version control; Android backup and cleartext traffic are disabled.
+- R8/shrink, conditional signing, `bundleRelease`, and release lint run in CI.

@@ -20,6 +20,7 @@ import com.example.agent.feature.chat.ui.AgentTheme
 import com.example.agent.feature.chat.ui.ChatScreenTestTags
 import com.example.agent.feature.chat.ui.ContentReportReason
 import com.example.agent.feature.chat.ui.ContentReportUi
+import com.example.agent.feature.chat.ui.ModelConfigUi
 import com.example.agent.feature.chat.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -201,6 +202,7 @@ class AgentAppFakeTest {
         onClearAllConversations: () -> Unit = {},
         onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
         onLoadReports: () -> List<ContentReportUi> = { emptyList() },
+        modelConfig: ModelConfigUi = ModelConfigUi(isConfigured = true, model = "fake-model"),
         consentGranted: Boolean = true,
         onAcceptConsent: () -> Unit = {},
     ) {
@@ -219,6 +221,7 @@ class AgentAppFakeTest {
                     toolCount = 0,
                     consentGranted = consentGranted,
                     onAcceptConsent = onAcceptConsent,
+                    modelConfig = modelConfig,
                 )
             }
         }

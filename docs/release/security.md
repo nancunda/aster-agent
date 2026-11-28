@@ -6,18 +6,20 @@
 
 ```kotlin
 LLM_API_KEY = ""
-LLM_BASE_URL = <llm.releaseBaseUrl / LLM_RELEASE_BASE_URL / https://llm.invalid/v1>
+LLM_BASE_URL = <llm.releaseBaseUrl / LLM_RELEASE_BASE_URL / "">
 LLM_MODEL = <llm.model>
 ```
 
 - debug 才从 `local.properties` 读取 `llm.baseUrl` / `llm.apiKey` / `llm.model`。
 - release 不读取 `llm.apiKey`，也不读取 `LLM_API_KEY` 环境变量。
-- 默认 `https://llm.invalid/v1` 是不可解析的占位地址，避免误连真实端点。
+- 默认 base URL 为空，release 不会误连任何端点；未配置时 `AgentViewModel` 使用
+  `UnconfiguredLlmGateway`。
+- v0.1.0 支持用户自带模型（BYOK）：在 Settings → Model service 填写 HTTPS Base URL、
+  Model 和 API Key；Key 用 Android Keystore AES/GCM 加密保存在本机，不写入 APK。
 - 构建后应确认 release APK/AAB 中不存在 debug key（见第 8 节命令）。
 
-> **当前状态**：`MainActivity` 只在 `LLM_BASE_URL` 为空时选择 `UnconfiguredLlmGateway`；
-> release 默认 base URL 是 `https://llm.invalid/v1` 占位，因此不会回退假实现，而是产生
-> 可映射的网络错误。发布前必须注入真实后端代理地址，并由代理注入鉴权。
+> **发布方式**：公开 GitHub Release 使用 BYOK，不内置任何真实 Key。若后续提供
+> 官方后端，仍建议由代理持有厂商 Key，移动端只访问自建 HTTPS 代理。
 
 ## 2. 后端代理要求
 

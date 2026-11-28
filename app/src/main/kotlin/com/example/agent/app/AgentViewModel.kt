@@ -17,8 +17,12 @@ import com.example.agent.domain.ConversationId
 import com.example.agent.feature.chat.api.ConversationListFeature
 import com.example.agent.feature.chat.impl.ChatController
 import com.example.agent.feature.chat.impl.ConversationListController
+import com.example.agent.feature.chat.ui.ModelConfigUi
 import com.example.agent.feature.tools.impl.DefaultToolRegistry
 import com.example.agent.observability.noop.NoopTelemetry
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.io.File
@@ -43,11 +47,30 @@ class AgentViewModel(
     private val telemetry = NoopTelemetry()
     private val time = SystemTimeProvider()
     private val ids = UuidIdGenerator()
-    private val llm: LlmGateway = createLlmGateway()
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient
+            .Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.MINUTES)
+            .build()
+    }
+    private val llmConfigStore: LlmConfigStore = EncryptedLlmConfigStore(application)
+
+    @Volatile
+    private var activeConfig: LlmConfig? = loadSavedConfig() ?: buildConfigConfig()
+
+    private val switchableLlm: SwitchableLlmGateway = SwitchableLlmGateway(createLlmGateway(activeConfig))
+
+    private val _modelConfig = MutableStateFlow(activeConfig.toModelConfigUi())
+    private val _modelName = MutableStateFlow(activeConfig?.model.orEmpty())
+
+    val modelConfig: StateFlow<ModelConfigUi> = _modelConfig.asStateFlow()
+    val modelName: StateFlow<String> = _modelName.asStateFlow()
 
     private val sendMessage =
         SendMessageUseCase(
-            llm = llm,
+            llm = switchableLlm,
             conversations = conversations,
             tools = tools,
             telemetry = telemetry,
@@ -96,13 +119,64 @@ class AgentViewModel(
         }
     }
 
+    /**
+     * Validates and persists a user-supplied endpoint, then makes it active for new requests.
+     *
+     * A blank [apiKey] keeps the key from the currently active configuration, which lets the
+     * settings screen leave the key field empty when one is already stored.
+     */
+    fun saveModelConfig(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+    ): Boolean {
+        val effectiveApiKey = apiKey.trim().ifEmpty { activeConfig?.apiKey.orEmpty() }
+        val config = LlmConfigValidator.normalize(baseUrl, model, effectiveApiKey) ?: return false
+        return runCatching {
+            llmConfigStore.save(config)
+            switchableLlm.update(createLlmGateway(config))
+            activeConfig = config
+            publish(config)
+        }.isSuccess
+    }
+
+    /** Removes the user's saved configuration and falls back to BuildConfig or the dev gateway. */
+    fun clearModelConfig() {
+        runCatching { llmConfigStore.clear() }
+        val fallback = buildConfigConfig()
+        switchableLlm.update(createLlmGateway(fallback))
+        activeConfig = fallback
+        publish(fallback)
+    }
+
     override fun onCleared() {
         database.close()
         super.onCleared()
     }
 
-    private fun createLlmGateway(): LlmGateway =
-        if (BuildConfig.LLM_BASE_URL.isBlank()) {
+    private fun loadSavedConfig(): LlmConfig? =
+        runCatching { llmConfigStore.load() }
+            .getOrNull()
+            ?.let { saved ->
+                LlmConfigValidator.normalize(saved.baseUrl, saved.model, saved.apiKey)
+            }
+
+    private fun buildConfigConfig(): LlmConfig? {
+        if (BuildConfig.LLM_BASE_URL.isBlank() || BuildConfig.LLM_API_KEY.isBlank()) return null
+        return LlmConfigValidator.normalize(
+            baseUrl = BuildConfig.LLM_BASE_URL,
+            model = BuildConfig.LLM_MODEL,
+            apiKey = BuildConfig.LLM_API_KEY,
+        )
+    }
+
+    private fun publish(config: LlmConfig?) {
+        _modelConfig.value = config.toModelConfigUi()
+        _modelName.value = config?.model.orEmpty()
+    }
+
+    private fun createLlmGateway(config: LlmConfig?): LlmGateway =
+        if (config == null) {
             if (BuildConfig.DEBUG) {
                 FakeLlmGateway()
             } else {
@@ -111,16 +185,10 @@ class AgentViewModel(
         } else {
             RetryingLlmGateway(
                 OpenAiCompatibleLlmGateway(
-                    baseUrl = BuildConfig.LLM_BASE_URL,
-                    apiKey = BuildConfig.LLM_API_KEY,
-                    model = BuildConfig.LLM_MODEL,
-                    client =
-                        OkHttpClient
-                            .Builder()
-                            .connectTimeout(30, TimeUnit.SECONDS)
-                            .readTimeout(60, TimeUnit.SECONDS)
-                            .callTimeout(5, TimeUnit.MINUTES)
-                            .build(),
+                    baseUrl = config.baseUrl,
+                    apiKey = config.apiKey,
+                    model = config.model,
+                    client = httpClient,
                 ),
             )
         }
@@ -141,3 +209,15 @@ class AgentViewModel(
         private const val WORKSPACE_DIRECTORY = "agent-workspace"
     }
 }
+
+private fun LlmConfig?.toModelConfigUi(): ModelConfigUi =
+    if (this == null) {
+        ModelConfigUi()
+    } else {
+        ModelConfigUi(
+            baseUrl = baseUrl,
+            model = model,
+            hasApiKey = true,
+            isConfigured = true,
+        )
+    }

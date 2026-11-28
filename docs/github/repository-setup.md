@@ -201,7 +201,7 @@ gh label create "area: ci" --color 5319e7 --description "Build, release, and CI"
 - [ ] `local.properties`、`keystore.properties`、签名文件从未进入历史；`.gitignore`
       和 `.gitattributes` 生效。
 - [ ] release 构建不含客户端长期 Key；隐私政策 URL 已替换为托管 HTTPS 地址。
-- [ ] `applicationId`（当前 `com.example.agent.app`）、品牌名、图标、商店素材已定稿。
+- [x] `applicationId`（`io.github.nancunda.asteragent`）、品牌名 `Aster Agent`；v0.1.0 隐私政策见 `docs/privacy.md`，商店图标/素材仍待 Play 上架前准备。
 - [ ] README 的 CI/License 徽章在公开后可访问；没有指向私有资源的链接。
 - [ ] LICENSE/NOTICE/THIRD_PARTY_NOTICES 完整，依赖许可证已复核。
 - [ ] SECURITY.md 的私密报告入口可用；Issue 模板、CODEOWNERS、Dependabot 正常。

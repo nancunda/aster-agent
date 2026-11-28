@@ -114,6 +114,8 @@ public fun ChatScreen(
     conversationTitle: String = "",
     toolCount: Int = 0,
     appVersion: String = "",
+    isModelConfigured: Boolean = true,
+    onOpenModelSettings: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -140,7 +142,7 @@ public fun ChatScreen(
     }
 
     val isBusy = state.isStreaming || state.isToolRunning || state.pendingToolCall != null
-    val canSend = input.isNotBlank() && !isBusy
+    val canSend = input.isNotBlank() && !isBusy && isModelConfigured
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
@@ -155,7 +157,7 @@ public fun ChatScreen(
 
     val sendInput = {
         val text = input.trim()
-        if (text.isNotEmpty() && !isBusy) {
+        if (text.isNotEmpty() && !isBusy && isModelConfigured) {
             onSend(text)
             input = ""
         }
@@ -217,6 +219,8 @@ public fun ChatScreen(
                     ChatEmptyState(
                         suggestionsEnabled = !isBusy,
                         onSend = onSend,
+                        isModelConfigured = isModelConfigured,
+                        onOpenModelSettings = onOpenModelSettings,
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
@@ -315,6 +319,8 @@ public fun ChatScreen(
                 onValueChange = { input = it },
                 canSend = canSend,
                 onSend = sendInput,
+                isModelConfigured = isModelConfigured,
+                onOpenModelSettings = onOpenModelSettings,
             )
         }
 
@@ -806,6 +812,8 @@ private fun ChatComposer(
     onValueChange: (String) -> Unit,
     canSend: Boolean,
     onSend: () -> Unit,
+    isModelConfigured: Boolean,
+    onOpenModelSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -821,6 +829,45 @@ private fun ChatComposer(
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
+            if (!isModelConfigured) {
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .testTag(ChatScreenTestTags.MODEL_CONFIGURE_PROMPT),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                    shape = MaterialTheme.shapes.large,
+                    tonalElevation = 0.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.chat_ui_model_not_configured_short),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = onOpenModelSettings,
+                            modifier =
+                                Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag(ChatScreenTestTags.MODEL_CONFIGURE_ACTION),
+                        ) {
+                            Text(stringResource(R.string.chat_ui_model_configure_action))
+                        }
+                    }
+                }
+            }
             CenteredContent(
                 modifier = Modifier.fillMaxWidth(),
                 maxWidth = ChatMaxWidth,

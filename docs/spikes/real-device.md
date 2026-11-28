@@ -72,12 +72,12 @@ BUILD SUCCESSFUL in 13s
 ## 3.1 Compose UI instrumentation
 
 ```text
-Starting 35 tests on M2012K11AC - 13
-Finished 35 tests on M2012K11AC - 13
+Starting 43 tests on M2012K11AC - 13
+Finished 43 tests on M2012K11AC - 13
 BUILD SUCCESSFUL
 ```
 
-覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、工具风险标签、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史、长工具结果展开/复制、失败重试、Markdown 渲染。
+覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、工具风险标签、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史、长工具结果展开/复制、失败重试、Markdown 渲染、BYOK 模型设置页与未配置引导。
 
 ## 3.1.1 工具单测与联网实机验证
 
@@ -94,12 +94,12 @@ LiveWebToolsTest (device, temporary) = 2 tests PASS
 ## 3.2 App navigation instrumentation
 
 ```text
-Starting 22 tests on M2012K11AC - 13
-Finished 22 tests on M2012K11AC - 13
+Starting 26 tests on M2012K11AC - 13
+Finished 26 tests on M2012K11AC - 13
 BUILD SUCCESSFUL
 ```
 
-说明：22 个测试中包含 9 个默认跳过的真实用例；1 个包名 smoke、5 个多级导航、6 个纯 fake 驱动的 `AgentApp` 用例、1 个 ViewModel 保留用例实际执行。真实用例覆盖 6 个用户旅程、1 个多步可视化、2 个真实 API。
+说明：26 个测试中包含 9 个默认跳过的真实用例；1 个包名 smoke、5 个多级导航、6 个纯 fake 驱动的 `AgentApp` 用例、1 个 ViewModel 保留用例、4 个 BYOK 加密存储用例实际执行。真实用例覆盖 6 个用户旅程、1 个多步可视化、2 个真实 API。
 
 覆盖：
 
@@ -150,20 +150,25 @@ BUILD SUCCESSFUL
 - 关闭搜索时清除焦点并隐藏 IME；返回 Chat 后不残留黑色 IME 区域。
 - 首页搜索：键盘弹出不遮挡输入框，结果列表可滚动。
 
-## 3.3 Release 构建检查
+## 3.3 Release v0.1.0 构建与安装检查
 
 ```text
-:app:assembleRelease / :app:bundleRelease = BUILD SUCCESSFUL
-aapt2 badging: label='Aster Agent', targetSdk=36, adaptive icon present
-zipalign -c -P 16: Verification successful
-release DEX: no API key / no siliconflow host / no debug placeholder
+:app:assembleRelease / :app:bundleRelease / :app:lintRelease = BUILD SUCCESSFUL
+package=io.github.nancunda.asteragent versionCode=1 versionName=0.1.0
+minSdk=26 targetSdk=36 label='Aster Agent'
+BuildConfig.LLM_API_KEY=""  BuildConfig.LLM_BASE_URL=""
+APK v2/v3 signature verified; RSA 4096 upload key
+APK secret scan: no debug key / ghp_ / github_pat_ / AKIA / AIza / sk- pattern
+adb install + cold launch: PASS, no crash
 ```
 
-产物（unsigned，缺少 keystore）：
+产物：
 
-- `app/build/outputs/apk/release/app-release-unsigned.apk`
-- `app/build/outputs/bundle/release/app-release.aab`
+- `app/build/outputs/apk/release/app-release.apk`（signed，可 sideload）
+- `app/build/outputs/bundle/release/app-release.aab`（signed upload key）
 - `app/build/outputs/mapping/release/mapping.txt`
+
+v0.1.0 采用 BYOK：首次启动在 **Settings → Model service** 填写 HTTPS endpoint、model、API Key。公开 APK/AAB 不含 Key；用户 Key 使用 Android Keystore AES/GCM 保存在本机。BYOK 的往返、清除、损坏密文与 UI 校验已由 instrumentation 覆盖；由于测试机 MIUI 禁止 ADB 注入输入事件，release 包的 Key 输入未做脚本化自动填表，release 启动/安装/签名/密钥扫描已实测。
 
 ## 4. 已知限制
 
@@ -171,4 +176,5 @@ release DEX: no API key / no siliconflow host / no debug placeholder
 - Debug APK 含 BuildConfig Key，不能分发；release 构建不注入 Key。
 - 真实 API 测试默认跳过，避免 CI 依赖外部网络与密钥。
 - 审批中断恢复：重启后会把未完成的工具调用记为 denied；审批队列只在内存中，进程死亡期间不会弹出审批。
-- 上下文窗口当前按最近 40 条消息裁剪，尚未做 token 级预算与摘要。
+- 上下文窗口当前按最近 40 条消息 + 96k 字符预算裁剪，尚未做 token 级预算与摘要。
+- v0.1.0 不提供开发者托管后端，必须配置自己的 OpenAI 兼容端点；搜索仍使用 Bing HTML。

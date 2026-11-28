@@ -5,19 +5,18 @@
 
 > 当前状态说明
 >
-> - `app_name` = **Aster Agent**，是占位工作名；首次上架前必须完成商标/品牌确认。
-> - `applicationId` = `com.example.agent.app`，也是占位包名；首次上传后无法更改，
->   必须在上架前定稿。
-> - release 的 `LLM_API_KEY` 固定为空。`MainActivity` 在 release 且 base URL 为空时使用
->   `UnconfiguredLlmGateway`，不会回退假实现；当前默认 base URL 是 `https://llm.invalid/v1`
->   占位，必须在发布前注入真实后端代理地址。
+> - `app_name` = **Aster Agent**；v0.1.0 发布使用该名称。
+> - `applicationId` = `io.github.nancunda.asteragent`（GitHub 命名空间）；首次上架后无法更改。
+> - release 的 `LLM_API_KEY` 固定为空，默认 base URL 为空；v0.1.0 使用用户自带模型
+>   （BYOK）：Settings → Model service 填写 HTTPS 端点、Model、API Key，Key 加密存本机。
 > - AI 生成内容举报入口已实现（应用内对话框 + 本地队列）；仍需要后端接收与审核流程。
 
 ## 0. 一次性上架决策
 
-- [ ] 确定最终 `applicationId`（当前 `com.example.agent.app` 为占位）。
-- [ ] 确认品牌名 `Aster Agent` 的商标与商店展示名。
-- [ ] 准备隐私政策 URL、支持邮箱、开发者账号与 Play Console 权限。
+- [x] 确定 v0.1.0 `applicationId`：`io.github.nancunda.asteragent`（GitHub 命名空间）。
+- [x] 隐私政策：`docs/privacy.md`，应用内链接到 GitHub 托管页面。
+- [ ] 确认品牌名 `Aster Agent` 的商标与商店展示名（如后续上架 Play）。
+- [ ] 准备支持邮箱、开发者账号与 Play Console 权限（GitHub Release 不需要）。
 - [ ] 确定 AI 生成内容举报/反馈入口的后端处置流程（应用内入口已实现，队列当前仅本地）。
 - [ ] 确认目标市场、内容分级、目标受众（是否面向儿童）。
 - [ ] 准备 512×512 商店图标、Feature Graphic、截图、简短/完整描述。
@@ -26,15 +25,15 @@
 ## 1. 版本与构建
 
 - [ ] `versionCode` 单调递增；`versionName` 与商店发布说明一致。
-- [ ] 默认值：`versionCode=1`、`versionName=0.1.0`。
+- [x] v0.1.0 默认值：`versionCode=1`、`versionName=0.1.0`。
 - [ ] 本次发布使用 Gradle property 覆盖，例如：
 
 ```bash
 ./gradlew :app:bundleRelease -PversionCode=2 -PversionName=0.2.0
 ```
 
-- [ ] 确认 `targetSdk=36`、`minSdk=26`、`compileSdk=36`。
-- [ ] 确认 release 的 `LLM_API_KEY` 为空，`LLM_BASE_URL` 为代理地址。
+- [x] 确认 `targetSdk=36`、`minSdk=26`、`compileSdk=36`。
+- [x] 确认 release 的 `LLM_API_KEY` 为空；默认 `LLM_BASE_URL` 为空，v0.1.0 通过 BYOK 配置。
 - [ ] 确认 debug 仍可构建（不要用 debug 包发布）：
 
 ```bash
@@ -49,34 +48,34 @@
 
 ## 2. 签名
 
-- [ ] 已生成 upload keystore（RSA 4096，有效期 ≥ 25 年），离线/密钥库保管。
-- [ ] `keystore.properties` 存在且不入库；CI 使用 `AGENT_KEYSTORE_*` secret。
-- [ ] 已启用 Play App Signing；上传密钥与 App Signing Key 分离。
-- [ ] 发布 AAB 已签名并通过校验：
+- [x] 已生成 v0.1.0 upload keystore（RSA 4096，10000 天，仓库外保存）。
+- [x] `keystore.properties` 存在且不入库；CI 使用 `AGENT_KEYSTORE_*` secret。
+- [ ] 已启用 Play App Signing（v0.1.0 仅 GitHub Release，尚未上架 Play）；上传密钥与 App Signing Key 分离。
+- [x] 发布 AAB 已签名并通过校验：
 
 ```bash
 jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
 ```
 
-- [ ] APK 如用于内测，已通过：
+- [x] APK 已签名并通过校验：
 
 ```bash
 apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
-- [ ] 没有 keystore 时只能得到 unsigned 产物，禁止上传商店。
+- [x] 没有 keystore 时只能得到 unsigned 产物，禁止上传商店。
 - [ ] upload key 遗失时走 Play Console 的 “Request upload key reset”，不要重建应用。
 
 ## 3. R8 / mapping
 
-- [ ] release 开启 `isMinifyEnabled=true`、`isShrinkResources=true`。
-- [ ] 规则文件为 `proguard-android-optimize.txt` + `app/proguard-rules.pro`。
-- [ ] 每次发布归档：
+- [x] release 开启 `isMinifyEnabled=true`、`isShrinkResources=true`。
+- [x] 规则文件为 `proguard-android-optimize.txt` + `app/proguard-rules.pro`。
+- [x] 每次发布归档：
       `app/build/outputs/mapping/release/mapping.txt`
       `configuration.txt`、`seeds.txt`、`usage.txt`、`resources.txt`。
 - [ ] 将 `mapping.txt` 上传到 Play Console（Deobfuscation file），保留至少一个大版本。
-- [ ] 已在 release 包上做基本冒烟：启动、聊天流式输出、工具调用审批、Room 历史恢复。
-- [ ] 重点检查 kotlinx.serialization、OkHttp/SSE、Room、Compose 未被误裁。
+- [x] v0.1.0 release 包已安装并冷启动；BYOK 配置/加密存储由 debug instrumentation 覆盖。
+- [x] 重点检查 kotlinx.serialization、OkHttp/SSE、Room、Compose 未被误裁（release 构建/lint/启动通过）。
 
 ## 4. 16 KB page size / 对齐
 

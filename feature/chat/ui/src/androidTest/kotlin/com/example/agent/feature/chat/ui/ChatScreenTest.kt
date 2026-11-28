@@ -74,6 +74,24 @@ class ChatScreenTest {
     }
 
     @Test
+    fun unconfiguredModelShowsGuidanceAndBlocksSending() {
+        var settingsOpened = false
+        setChatContent(
+            state = ChatUiState(),
+            isModelConfigured = false,
+            onOpenModelSettings = { settingsOpened = true },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.MODEL_CONFIGURE_PROMPT).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.MODEL_CONFIGURE_EMPTY).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput("Hello agent")
+        composeRule.onNodeWithTag(ChatScreenTestTags.SEND).assertIsNotEnabled()
+        composeRule.onNodeWithTag(ChatScreenTestTags.MODEL_CONFIGURE_ACTION).performClick()
+
+        composeRule.runOnIdle { assertTrue(settingsOpened) }
+    }
+
+    @Test
     fun retryIsHiddenWithoutAnError() {
         setChatContent(state = ChatUiState())
 
@@ -382,6 +400,8 @@ class ChatScreenTest {
         onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
         onBack: () -> Unit = {},
         conversationTitle: String = "",
+        isModelConfigured: Boolean = true,
+        onOpenModelSettings: () -> Unit = {},
     ) {
         composeRule.setContent {
             AgentTheme {
@@ -396,6 +416,8 @@ class ChatScreenTest {
                     onReportMessage = onReportMessage,
                     onBack = onBack,
                     conversationTitle = conversationTitle,
+                    isModelConfigured = isModelConfigured,
+                    onOpenModelSettings = onOpenModelSettings,
                 )
             }
         }

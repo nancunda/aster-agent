@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.agent.feature.chat.ui.AgentTheme
 import com.example.agent.feature.chat.ui.ContentReportReason
 import com.example.agent.feature.chat.ui.ContentReportUi
@@ -26,6 +27,8 @@ class MainActivity : ComponentActivity() {
         consentGranted = preferences.getBoolean(KEY_PRIVACY_CONSENT, false)
 
         setContent {
+            val modelConfig by viewModel.modelConfig.collectAsStateWithLifecycle()
+            val modelName by viewModel.modelName.collectAsStateWithLifecycle()
             AgentTheme {
                 AgentApp(
                     conversationList = viewModel.conversationList,
@@ -54,13 +57,16 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     appVersion = BuildConfig.VERSION_NAME,
-                    modelName = BuildConfig.LLM_MODEL,
+                    modelName = modelName,
                     toolCount = viewModel.toolCount,
                     consentGranted = consentGranted,
                     onAcceptConsent = {
                         preferences.edit().putBoolean(KEY_PRIVACY_CONSENT, true).apply()
                         consentGranted = true
                     },
+                    modelConfig = modelConfig,
+                    onSaveModelConfig = viewModel::saveModelConfig,
+                    onClearModelConfig = viewModel::clearModelConfig,
                 )
             }
         }
