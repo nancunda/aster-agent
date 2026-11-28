@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import java.io.IOException
 
 public data class SendMessageCommand(
     val conversationId: ConversationId,
@@ -264,51 +263,9 @@ public class SendMessageUseCase(
         )
     }
 
-    private fun Throwable.toUserMessage(): String =
-        when (this) {
-            is LlmRequestException ->
-                when (statusCode) {
-                    401, 403 -> "Authentication failed. Check the model service configuration."
-                    408 -> "The model service timed out. Please try again."
-                    429 -> "Too many requests. Please wait a moment and try again."
-                    in 500..599 -> "The model service is temporarily unavailable. Please try again."
-                    else -> "The model request failed (HTTP $statusCode). Please try again."
-                }
-
-            is IOException -> "Network error. Check your connection and try again."
-            else -> "Something went wrong. Please try again."
-        }
-
     private companion object {
         private const val SYSTEM_PROMPT =
             "You are a concise AI agent running on Android. Use tools when they are needed."
         private const val MAX_HISTORY_MESSAGES = 40
     }
 }
-
-private fun Message.toLlmMessage(): LlmMessage? =
-    when (role) {
-        MessageRole.USER -> LlmMessage("user", content)
-        MessageRole.ASSISTANT ->
-            LlmMessage(
-                role = "assistant",
-                content = content,
-                toolCalls =
-                    toolCalls.map { call ->
-                        LlmToolCall(
-                            id = call.id.value,
-                            name = call.name,
-                            argumentsJson = call.argumentsJson,
-                        )
-                    },
-            )
-
-        MessageRole.TOOL ->
-            if (toolCallId == null) {
-                LlmMessage("user", "Tool result (${id.value}): $content")
-            } else {
-                LlmMessage(role = "tool", content = content, toolCallId = toolCallId)
-            }
-
-        MessageRole.SYSTEM -> null
-    }
