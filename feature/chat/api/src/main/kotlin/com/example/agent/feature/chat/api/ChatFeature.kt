@@ -34,4 +34,7 @@ public interface ChatFeature {
     public fun approveToolCall()
 
     public fun denyToolCall()
+
+    /** Deletes the current conversation from local storage and resets the UI. */
+    public fun clearConversation()
 }

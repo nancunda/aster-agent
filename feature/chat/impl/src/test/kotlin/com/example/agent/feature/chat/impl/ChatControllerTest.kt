@@ -15,6 +15,7 @@ import com.example.agent.application.ToolSpec
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
+import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
@@ -62,6 +63,7 @@ class ChatControllerTest {
                             ids = SequentialIds(),
                             time = FixedTime,
                         ),
+                    conversations = repository,
                     scope = this,
                     telemetry = NoopTelemetry(),
                     time = FixedTime,
@@ -80,9 +82,59 @@ class ChatControllerTest {
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
+    fun `hydrates persisted conversation history`() =
+        runTest {
+            val repository = InMemoryRepository()
+            repository.append(
+                ConversationId("test"),
+                Message(
+                    id = MessageId("persisted-1"),
+                    role = MessageRole.USER,
+                    content = "persisted hello",
+                ),
+            )
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("unused")) }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            advanceUntilIdle()
+
+            val state = controller.state.value
+            assertEquals(1, state.messages.size)
+            assertEquals("persisted hello", state.messages.single().content)
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
     fun `tool call waits for approval and executes on approve`() =
         runTest {
             val repository = InMemoryRepository()
+            var callCount = 0
             val controller =
                 ChatController(
                     sendMessage =
@@ -91,18 +143,23 @@ class ChatControllerTest {
                                 object : LlmGateway {
                                     override fun stream(request: LlmRequest): Flow<LlmChunk> =
                                         flow {
-                                            emit(
-                                                LlmChunk(
-                                                    toolCalls =
-                                                        listOf(
-                                                            LlmToolCall(
-                                                                id = "call-1",
-                                                                name = "get_current_time",
-                                                                argumentsJson = "{}",
+                                            callCount += 1
+                                            if (callCount == 1) {
+                                                emit(
+                                                    LlmChunk(
+                                                        toolCalls =
+                                                            listOf(
+                                                                LlmToolCall(
+                                                                    id = "call-1",
+                                                                    name = "get_current_time",
+                                                                    argumentsJson = "{}",
+                                                                ),
                                                             ),
-                                                        ),
-                                                ),
-                                            )
+                                                    ),
+                                                )
+                                            } else {
+                                                emit(LlmChunk("It is 12:00"))
+                                            }
                                         }
                                 },
                             conversations = repository,
@@ -119,6 +176,7 @@ class ChatControllerTest {
                             ids = SequentialIds(),
                             time = FixedTime,
                         ),
+                    conversations = repository,
                     scope = this,
                     telemetry = NoopTelemetry(),
                     time = FixedTime,
@@ -142,6 +200,270 @@ class ChatControllerTest {
                     it.role == MessageRole.TOOL && it.content == "12:00"
                 },
             )
+            assertTrue(
+                state.messages.any {
+                    it.role == MessageRole.ASSISTANT && it.content == "It is 12:00"
+                },
+            )
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `multiple tool calls are approved one by one before continuing`() =
+        runTest {
+            val repository = InMemoryRepository()
+            var callCount = 0
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            callCount += 1
+                                            if (callCount == 1) {
+                                                emit(
+                                                    LlmChunk(
+                                                        toolCalls =
+                                                            listOf(
+                                                                LlmToolCall("call-1", "get_current_time", "{}"),
+                                                                LlmToolCall("call-2", "get_current_time", "{}"),
+                                                            ),
+                                                    ),
+                                                )
+                                            } else {
+                                                emit(LlmChunk("Both tools finished"))
+                                            }
+                                        }
+                                },
+                            conversations = repository,
+                            tools = TimeTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = TimeTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("run two tools")
+            advanceUntilIdle()
+
+            assertEquals(
+                "call-1",
+                controller.state.value.pendingToolCall
+                    ?.id,
+            )
+            controller.approveToolCall()
+            advanceUntilIdle()
+
+            assertEquals(
+                "call-2",
+                controller.state.value.pendingToolCall
+                    ?.id,
+            )
+            assertEquals(1, callCount)
+            controller.approveToolCall()
+            advanceUntilIdle()
+
+            assertEquals(2, callCount)
+            val tools =
+                controller.state.value.messages
+                    .filter { it.role == MessageRole.TOOL }
+            assertEquals(listOf("tool-call-1", "tool-call-2"), tools.map { it.id })
+            assertTrue(
+                controller.state.value.messages.any {
+                    it.role == MessageRole.ASSISTANT && it.content == "Both tools finished"
+                },
+            )
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `cancel during approval records tool denial`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            emit(
+                                                LlmChunk(
+                                                    toolCalls =
+                                                        listOf(
+                                                            LlmToolCall("call-1", "get_current_time", "{}"),
+                                                        ),
+                                                ),
+                                            )
+                                        }
+                                },
+                            conversations = repository,
+                            tools = TimeTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = TimeTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("what time is it?")
+            advanceUntilIdle()
+            assertNotNull(controller.state.value.pendingToolCall)
+
+            controller.cancel()
+            advanceUntilIdle()
+
+            assertNull(controller.state.value.pendingToolCall)
+            assertFalse(controller.state.value.isToolRunning)
+            val persisted = repository.load(ConversationId("test")).messages
+            val denial = persisted.single { it.role == MessageRole.TOOL }
+            assertEquals("call-1", denial.toolCallId)
+            assertTrue(denial.content.contains("Cancelled"))
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `tool step limit records denial for every extra call`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            val index = request.messages.count { it.role == "tool" } + 1
+                                            emit(
+                                                LlmChunk(
+                                                    toolCalls =
+                                                        listOf(
+                                                            LlmToolCall(
+                                                                id = "call-$index",
+                                                                name = "get_current_time",
+                                                                argumentsJson = "{}",
+                                                            ),
+                                                        ),
+                                                ),
+                                            )
+                                        }
+                                },
+                            conversations = repository,
+                            tools = TimeTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = TimeTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("loop forever")
+            advanceUntilIdle()
+
+            repeat(4) {
+                controller.approveToolCall()
+                advanceUntilIdle()
+            }
+
+            assertNull(controller.state.value.pendingToolCall)
+            assertTrue(
+                controller.state.value.error
+                    ?.contains("step limit") == true,
+            )
+            val tools =
+                controller.state.value.messages
+                    .filter { it.role == MessageRole.TOOL }
+            assertEquals(5, tools.size)
+            assertTrue(tools.last().content.contains("step limit"))
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `clear conversation removes messages locally`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("answer")) }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("hello")
+            advanceUntilIdle()
+            assertEquals(2, controller.state.value.messages.size)
+
+            controller.clearConversation()
+            advanceUntilIdle()
+
+            assertTrue(
+                controller.state.value.messages
+                    .isEmpty(),
+            )
+            assertTrue(repository.load(ConversationId("test")).messages.isEmpty())
         }
 }
 
@@ -155,6 +477,10 @@ private class InMemoryRepository : ConversationRepository {
         message: Message,
     ) {
         messages += message
+    }
+
+    override suspend fun clear(id: ConversationId) {
+        messages.clear()
     }
 }
 

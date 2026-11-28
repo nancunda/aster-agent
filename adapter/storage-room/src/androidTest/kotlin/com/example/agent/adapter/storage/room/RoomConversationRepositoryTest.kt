@@ -9,6 +9,8 @@ import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
+import com.example.agent.domain.ToolCall
+import com.example.agent.domain.ToolCallId
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +105,46 @@ class RoomConversationRepositoryTest {
             assertEquals(firstMessages, repository.load(first).messages)
             assertEquals(listOf(secondMessage), repository.load(second).messages)
             assertEquals(2, dao.conversationCount())
+        }
+
+    @Test
+    fun appendPersistsToolCallMetadata() =
+        runBlocking {
+            val conversationId = ConversationId("conversation-tools")
+            val call =
+                ToolCall(
+                    id = ToolCallId("call-1"),
+                    name = "get_current_time",
+                    argumentsJson = "{}",
+                )
+            val assistant =
+                Message(
+                    id = MessageId("assistant-1"),
+                    role = MessageRole.ASSISTANT,
+                    content = "",
+                    toolCalls = listOf(call),
+                )
+            val toolResult =
+                Message(
+                    id = MessageId("tool-1"),
+                    role = MessageRole.TOOL,
+                    content = "12:00",
+                    toolCallId = "call-1",
+                )
+
+            repository.append(conversationId, assistant)
+            repository.append(conversationId, toolResult)
+
+            val loaded = repository.load(conversationId)
+            assertEquals(listOf(assistant, toolResult), loaded.messages)
+            assertEquals("call-1", loaded.messages[1].toolCallId)
+            assertEquals(
+                "get_current_time",
+                loaded.messages[0]
+                    .toolCalls
+                    .single()
+                    .name,
+            )
         }
 
     @Test

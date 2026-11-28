@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_ui_agent_name">Aster Agent</string>
+    <string name="chat_ui_agent_subtitle">云端 LLM</string>
+    <string name="chat_ui_status_online">在线</string>
+    <string name="chat_ui_status_thinking">思考中…</string>
+    <string name="chat_ui_status_approval">需要审批</string>
+    <string name="chat_ui_status_running">运行工具</string>
+    <plurals name="chat_ui_tool_count">
+        <item quantity="other">%1$d 个工具</item>
+    </plurals>
+
+    <string name="chat_ui_empty_title">你好，我是 Aster Agent</string>
+    <string name="chat_ui_empty_body">问问题、运行工具，或让我帮你规划一天。</string>
+    <string name="chat_ui_empty_illustration">友好的机器人助手插画</string>
+    <string name="chat_ui_suggestion_time">现在几点？</string>
+    <string name="chat_ui_suggestion_summarize">总结一段笔记</string>
+    <string name="chat_ui_suggestion_plan">规划我的一天</string>
+
+    <string name="chat_ui_role_user">你</string>
+    <string name="chat_ui_role_assistant">助手</string>
+    <string name="chat_ui_role_tool">工具</string>
+    <string name="chat_ui_role_system">系统</string>
+
+    <string name="chat_ui_tool_result">工具结果</string>
+    <string name="chat_ui_input_hint">给 Aster Agent 发消息…</string>
+    <string name="chat_ui_send">发送</string>
+    <string name="chat_ui_send_message">发送消息</string>
+    <string name="chat_ui_stop">停止</string>
+    <string name="chat_ui_streaming_title">思考中…</string>
+    <string name="chat_ui_streaming_body">正在生成回复</string>
+    <string name="chat_ui_scroll_to_bottom">滚动到最新消息</string>
+
+    <string name="chat_ui_approval_title">需要工具审批</string>
+    <string name="chat_ui_approval_body">运行工具前请检查请求。</string>
+    <string name="chat_ui_approval_tool_label">工具</string>
+    <string name="chat_ui_approval_arguments_label">参数</string>
+    <string name="chat_ui_approve">批准</string>
+    <string name="chat_ui_deny">拒绝</string>
+    <string name="chat_ui_running_tool">正在运行工具…</string>
+    <string name="chat_ui_running_tool_body">智能体正在处理，请稍候。</string>
+    <string name="chat_ui_error_icon">错误</string>
+
+    <string name="chat_ui_more">更多选项</string>
+    <string name="chat_ui_menu_clear">清空对话</string>
+    <string name="chat_ui_menu_privacy">隐私政策</string>
+    <string name="chat_ui_menu_about">关于</string>
+    <string name="chat_ui_clear_title">清空对话？</string>
+    <string name="chat_ui_clear_body">这会删除本设备上的全部消息，且无法撤销。</string>
+    <string name="chat_ui_clear_confirm">清空</string>
+    <string name="chat_ui_cancel">取消</string>
+    <string name="chat_ui_close">关闭</string>
+
+    <string name="chat_ui_privacy_unavailable">没有可用于打开隐私政策的浏览器。</string>
+    <string name="chat_ui_about_title">关于 Aster Agent</string>
+    <string name="chat_ui_about_body">本地优先的 AI 助手。聊天记录保存在本设备；生成回复所需的消息会发送给你配置的模型服务商。</string>
+    <string name="chat_ui_about_version">版本 %1$s</string>
+
+    <string name="chat_ui_consent_title">开始之前</string>
+    <string name="chat_ui_consent_body">Aster Agent 会把你输入的消息和最近聊天记录发送给第三方 AI 模型服务商以生成回复。只有在完成回复所需时才会发送工具结果。请勿分享敏感个人信息。</string>
+    <string name="chat_ui_consent_agree">同意并继续</string>
+    <string name="chat_ui_consent_link">阅读隐私政策</string>
+
+    <string name="chat_ui_copy">复制</string>
+    <string name="chat_ui_copied">消息已复制</string>
+    <string name="chat_ui_report">举报回复</string>
+    <string name="chat_ui_report_title">举报 AI 回复</string>
+    <string name="chat_ui_report_body">请说明这条回复的问题。举报会保存在本设备上供审核。</string>
+    <string name="chat_ui_report_reason_harmful">有害或不安全</string>
+    <string name="chat_ui_report_reason_sexual">色情内容</string>
+    <string name="chat_ui_report_reason_hate">仇恨或骚扰</string>
+    <string name="chat_ui_report_reason_violence">暴力</string>
+    <string name="chat_ui_report_reason_other">其他</string>
+    <string name="chat_ui_report_details">补充说明（可选）</string>
+    <string name="chat_ui_report_submit">提交举报</string>
+    <string name="chat_ui_report_thanks_title">已收到举报</string>
+    <string name="chat_ui_report_thanks_body">感谢你。举报已保存，等待审核。</string>
+    <string name="chat_ui_report_thanks_ok">完成</string>
+</resources>

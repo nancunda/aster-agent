@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
 }
@@ -46,10 +47,14 @@ dependencies {
     implementation(libs.room.common)
     implementation(libs.androidx.collection)
     implementation(libs.androidx.sqlite)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.serialization.core)
     ksp(libs.room.compiler)
 
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.monitor)
     androidTestImplementation(libs.junit)
     androidTestRuntimeOnly(libs.androidx.test.runner)
 }

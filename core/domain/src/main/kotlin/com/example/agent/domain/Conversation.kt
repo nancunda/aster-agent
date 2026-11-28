@@ -19,6 +19,8 @@ public data class Message(
     val id: MessageId,
     val role: MessageRole,
     val content: String,
+    val toolCallId: String? = null,
+    val toolCalls: List<ToolCall> = emptyList(),
 )
 
 public data class Conversation(

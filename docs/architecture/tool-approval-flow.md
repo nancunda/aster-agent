@@ -1,8 +1,8 @@
 # 工具调用与审批流程
 
 - 日期：2026-11-28
-- 状态：契约已实现；UI/adapter 并行升级中
-- 关联：ADR-0005、`docs/spikes/tool-calling.md`
+- 状态：标准 tool loop 已实现并通过实机验证
+- 关联：ADR-0005、`docs/spikes/tool-calling.md`、`docs/spikes/real-device.md`
 
 ## 1. 流程
 
@@ -10,27 +10,33 @@
 User message
   -> SendMessageUseCase
      -> ConversationRepository.load()
-     -> LlmRequest(system + history + user, tools)
+     -> LlmRequest(system + trimmed history + user, tools)
      -> LlmGateway.stream()
         -> text deltas -> ChatUiState.messages
         -> tool_calls  -> SendMessageEvent.ToolCallRequested
-  -> ChatUiState.pendingToolCall
-  -> UI approval card
+  -> ChatController queues pending calls (FIFO)
+  -> UI approval card (one call at a time)
      -> Approve -> ExecuteToolUseCase
         -> ToolRegistryPort.execute(call)
-        -> ConversationRepository.append(Tool message)
+        -> ConversationRepository.append(TOOL message with toolCallId)
         -> ChatUiState.messages += Tool result
-     -> Deny -> ChatUiState.messages += System "denied"
+     -> Deny -> ExecuteToolUseCase.deny()
+        -> ConversationRepository.append(TOOL message with toolCallId)
+  -> all calls resolved -> SendMessageUseCase.continueConversation()
+     -> history includes assistant.tool_calls + every tool result
+     -> LLM streams the final answer
 ```
 
 ## 2. 关键约束
 
 1. 工具调用**不得自动执行**；必须经过 UI 审批。
 2. 工具名必须在 `ToolRegistryPort.tools()` 白名单内；未知工具返回 `ToolResult(isError=true)`。
-3. 工具参数是模型生成的不可信输入；接入真实工具前必须做 JSON Schema 校验、长度/深度限制、路径/命令 allowlist。
-4. 工具执行必须有超时、取消、幂等键；当前 skeleton 尚未实现。
-5. 审批与工具结果需要审计；当前只写入 Room 的 Tool 消息，未落审批表。
-6. 工具结果暂不自动回传 LLM；下一轮可发送下一条用户消息。
+3. 工具参数是模型生成的不可信输入；`DefaultToolRegistry` 已校验 JSON 对象形状，接入真实工具前仍需 JSON Schema、长度/深度限制、路径/命令 allowlist。
+4. 工具执行必须有超时、取消、幂等键；当前 `ExecuteToolUseCase` 把异常转成 error tool result，但尚未做超时控制。
+5. 每个 assistant tool call 必须在后续消息中得到对应 `tool_call_id` 的 tool result；否则下一次请求会被 provider 拒绝。
+6. 单轮最多 4 个工具步骤（`MAX_TOOL_STEPS`）。超限调用会立即写入 denied tool result，保证历史合法。
+7. 多个 tool call 会逐个审批；全部解决后才继续生成。
+8. 取消/重启时未完成的调用会写入 denied tool result，避免遗留非法 history。
 
 ## 3. UI 契约
 
@@ -59,20 +65,28 @@ UI 要求：
 - `isToolRunning` 时禁用按钮并显示进度。
 - 工具结果是 `MessageRole.TOOL` 消息，使用独立卡片样式。
 - 错误显示在错误横幅，不覆盖审批卡片。
+- 审批状态只保存在内存；进程被杀后下次启动会把未完成调用记为 denied。
 
-## 4. 生产前必须补
+## 4. 持久化
 
-- JSON Schema 校验（当前只传 schema，不校验）。
-- 权限 scope（文件/网络/设备能力）。
-- 工具执行超时/取消/幂等。
-- 审批持久化、过期、审计。
-- 工具结果标准回传（OpenAI `tool_call_id`）。
-- 多工具循环与最大步数限制。
-- 成本/Token 预算与熔断。
+- Room v2：`messages.toolCallId` + `messages.toolCallsJson`。
+- `MIGRATION_1_2` 保留旧消息，新列默认 `NULL`。
+- 映射与迁移测试位于 `adapter/storage-room/src/androidTest`。
 
 ## 5. 测试
 
-- 单测：`SendMessageUseCaseTest` tool call 事件；`ChatControllerTest` 审批后执行；`DefaultToolRegistryTest`。
-- Adapter：MockWebServer 流式 tool_calls 聚合。
-- UI：Compose 审批卡片/按钮回调。
-- 实机：发送 “What time is it? Use get_current_time.” -> 审批 -> 工具结果。
+- 单测：
+  - `SendMessageUseCaseTest`：tool call 持久化、历史裁剪、错误映射。
+  - `ChatControllerTest`：审批执行、多工具顺序、取消落盘、步数上限、清空会话、历史恢复。
+  - `DefaultToolRegistryTest`：未知工具与非法参数。
+- Adapter：MockWebServer 流式 `tool_calls` 聚合。
+- UI：Compose 审批卡片/按钮、隐私同意、举报、清空会话（9 个用例）。
+- 实机：`RealChatInstrumentedTest` 验证“提问 -> 审批 -> 工具结果 -> 第二次生成”。
+
+## 6. 后续
+
+- 工具级超时、取消、幂等键。
+- JSON Schema 校验与参数大小限制。
+- 审批持久化（跨进程恢复审批，而不是只记 denied）。
+- 权限 scope 与高风险工具二次确认。
+- Token/成本预算与熔断。

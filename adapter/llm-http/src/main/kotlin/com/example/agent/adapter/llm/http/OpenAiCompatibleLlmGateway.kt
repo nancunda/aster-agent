@@ -2,6 +2,7 @@ package com.example.agent.adapter.llm.http
 
 import com.example.agent.application.LlmChunk
 import com.example.agent.application.LlmGateway
+import com.example.agent.application.LlmMessage
 import com.example.agent.application.LlmRequest
 import com.example.agent.application.LlmTool
 import com.example.agent.application.LlmToolCall
@@ -36,7 +37,7 @@ import java.io.IOException
  */
 public class OpenAiCompatibleLlmGateway(
     baseUrl: String,
-    private val apiKey: String,
+    private val apiKey: String = "",
     private val model: String,
     private val client: OkHttpClient = OkHttpClient(),
 ) : LlmGateway {
@@ -51,10 +52,13 @@ public class OpenAiCompatibleLlmGateway(
                 Request
                     .Builder()
                     .url(endpoint)
-                    .header("Authorization", "Bearer $apiKey")
                     .header("Content-Type", JSON_CONTENT_TYPE)
                     .header("Accept", SSE_CONTENT_TYPE)
-                    .post(payload.toRequestBody(JSON_CONTENT_TYPE.toMediaType()))
+                    .apply {
+                        if (apiKey.isNotBlank()) {
+                            header("Authorization", "Bearer $apiKey")
+                        }
+                    }.post(payload.toRequestBody(JSON_CONTENT_TYPE.toMediaType()))
                     .build()
 
             // Tool call fragments are keyed by the OpenAI `index` field and accumulated until the
@@ -157,11 +161,32 @@ public class OpenAiCompatibleLlmGateway(
         return ChatCompletionRequest(
             model = model,
             stream = true,
-            messages = request.messages.map { ChatMessage(role = it.role, content = it.content) },
+            messages = request.messages.map { it.toChatMessage() },
             tools = tools.takeIf { it.isNotEmpty() },
             toolChoice = if (tools.isEmpty()) null else TOOL_CALLS_CHOICE_AUTO,
         )
     }
+
+    private fun LlmMessage.toChatMessage(): ChatMessage =
+        ChatMessage(
+            role = role,
+            content = content,
+            toolCallId = toolCallId,
+            toolCalls =
+                toolCalls
+                    .takeIf { it.isNotEmpty() }
+                    ?.map { call ->
+                        ChatToolCall(
+                            id = call.id,
+                            type = FUNCTION_TYPE,
+                            function =
+                                ChatToolCallFunction(
+                                    name = call.name,
+                                    arguments = call.argumentsJson,
+                                ),
+                        )
+                    },
+        )
 
     private fun LlmTool.toChatTool(): ChatTool {
         val parameters =
@@ -239,6 +264,21 @@ private data class ChatCompletionRequest(
 private data class ChatMessage(
     val role: String,
     val content: String,
+    @SerialName("tool_call_id") val toolCallId: String? = null,
+    @SerialName("tool_calls") val toolCalls: List<ChatToolCall>? = null,
+)
+
+@Serializable
+private data class ChatToolCall(
+    val id: String,
+    val type: String,
+    val function: ChatToolCallFunction,
+)
+
+@Serializable
+private data class ChatToolCallFunction(
+    val name: String,
+    val arguments: String,
 )
 
 @Serializable

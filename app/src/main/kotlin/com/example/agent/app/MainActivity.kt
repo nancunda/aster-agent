@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.agent.adapter.llm.fake.FakeLlmGateway
@@ -25,6 +27,10 @@ import java.util.concurrent.TimeUnit
 class MainActivity : ComponentActivity() {
     private val telemetry = NoopTelemetry()
     private val time = SystemTimeProvider()
+    private val contentReports by lazy { LocalContentReportStore(applicationContext) }
+    private val preferences by lazy { getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE) }
+
+    private var consentGranted by mutableStateOf(false)
 
     private val database by lazy {
         AgentDatabase.create(applicationContext)
@@ -38,8 +44,12 @@ class MainActivity : ComponentActivity() {
     private val ids = UuidIdGenerator()
 
     private val llm: LlmGateway by lazy {
-        if (BuildConfig.LLM_BASE_URL.isBlank() || BuildConfig.LLM_API_KEY.isBlank()) {
-            FakeLlmGateway()
+        if (BuildConfig.LLM_BASE_URL.isBlank()) {
+            if (BuildConfig.DEBUG) {
+                FakeLlmGateway()
+            } else {
+                UnconfiguredLlmGateway()
+            }
         } else {
             OpenAiCompatibleLlmGateway(
                 baseUrl = BuildConfig.LLM_BASE_URL,
@@ -49,7 +59,8 @@ class MainActivity : ComponentActivity() {
                     OkHttpClient
                         .Builder()
                         .connectTimeout(30, TimeUnit.SECONDS)
-                        .readTimeout(0, TimeUnit.MILLISECONDS)
+                        .readTimeout(60, TimeUnit.SECONDS)
+                        .callTimeout(5, TimeUnit.MINUTES)
                         .build(),
             )
         }
@@ -74,6 +85,7 @@ class MainActivity : ComponentActivity() {
                     ids = ids,
                     time = time,
                 ),
+            conversations = conversations,
             scope = lifecycleScope,
             telemetry = telemetry,
             time = time,
@@ -83,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        consentGranted = preferences.getBoolean(KEY_PRIVACY_CONSENT, false)
 
         setContent {
             AgentTheme {
@@ -93,8 +106,29 @@ class MainActivity : ComponentActivity() {
                     onCancel = chat::cancel,
                     onApproveToolCall = chat::approveToolCall,
                     onDenyToolCall = chat::denyToolCall,
+                    onClearConversation = chat::clearConversation,
+                    onReportMessage = { message, reason, note ->
+                        contentReports.record(
+                            messageId = message.id,
+                            content = message.content,
+                            reason = reason.name,
+                            note = note,
+                        )
+                    },
+                    requiresConsent = !consentGranted,
+                    onAcceptConsent = {
+                        preferences.edit().putBoolean(KEY_PRIVACY_CONSENT, true).apply()
+                        consentGranted = true
+                    },
+                    toolCount = tools.tools().size,
+                    appVersion = BuildConfig.VERSION_NAME,
                 )
             }
         }
+    }
+
+    private companion object {
+        private const val PREFERENCES_NAME = "agent_preferences"
+        private const val KEY_PRIVACY_CONSENT = "privacy_consent_v1"
     }
 }

@@ -6,6 +6,12 @@ import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
+import com.example.agent.domain.ToolCall
+import com.example.agent.domain.ToolCallId
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 public class RoomConversationRepository(
     private val dao: ConversationDao,
@@ -25,10 +31,38 @@ public class RoomConversationRepository(
                 role = message.role.name,
                 content = message.content,
                 sequence = 0L,
+                toolCallId = message.toolCallId,
+                toolCallsJson =
+                    message.toolCalls
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { calls ->
+                            json.encodeToString(
+                                calls.map { call ->
+                                    StoredToolCall(
+                                        id = call.id.value,
+                                        name = call.name,
+                                        argumentsJson = call.argumentsJson,
+                                    )
+                                },
+                            )
+                        },
             ),
         )
     }
+
+    override suspend fun clear(id: ConversationId) {
+        dao.deleteConversation(id.value)
+    }
 }
+
+private val json: Json = Json { ignoreUnknownKeys = true }
+
+@Serializable
+private data class StoredToolCall(
+    val id: String,
+    val name: String,
+    val argumentsJson: String,
+)
 
 private fun ConversationWithMessages.toDomain(): Conversation =
     Conversation(
@@ -41,4 +75,15 @@ private fun MessageEntity.toDomain(): Message =
         id = MessageId(value = id),
         role = MessageRole.valueOf(role),
         content = content,
+        toolCallId = toolCallId,
+        toolCalls =
+            toolCallsJson
+                ?.let { payload -> json.decodeFromString<List<StoredToolCall>>(payload) }
+                ?.map { call ->
+                    ToolCall(
+                        id = ToolCallId(call.id),
+                        name = call.name,
+                        argumentsJson = call.argumentsJson,
+                    )
+                }.orEmpty(),
     )

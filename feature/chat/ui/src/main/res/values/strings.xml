@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_ui_agent_name">Android Agent</string>
+    <string name="chat_ui_agent_name">Aster Agent</string>
     <string name="chat_ui_agent_subtitle">Cloud LLM</string>
     <string name="chat_ui_status_online">Online</string>
     <string name="chat_ui_status_thinking">Thinking…</string>
@@ -11,7 +11,7 @@
         <item quantity="other">%1$d tools</item>
     </plurals>
 
-    <string name="chat_ui_empty_title">Hi, I’m Android Agent</string>
+    <string name="chat_ui_empty_title">Hi, I’m Aster Agent</string>
     <string name="chat_ui_empty_body">Ask a question, run a tool, or plan your day. I’ll take it from there.</string>
     <string name="chat_ui_empty_illustration">Friendly robot assistant illustration</string>
     <string name="chat_ui_suggestion_time">What time is it?</string>
@@ -24,7 +24,7 @@
     <string name="chat_ui_role_system">System</string>
 
     <string name="chat_ui_tool_result">Tool result</string>
-    <string name="chat_ui_input_hint">Message Android Agent…</string>
+    <string name="chat_ui_input_hint">Message Aster Agent…</string>
     <string name="chat_ui_send">Send</string>
     <string name="chat_ui_send_message">Send message</string>
     <string name="chat_ui_stop">Stop</string>
@@ -41,4 +41,41 @@
     <string name="chat_ui_running_tool">Running tool…</string>
     <string name="chat_ui_running_tool_body">The agent is working on it. This will only take a moment.</string>
     <string name="chat_ui_error_icon">Error</string>
+
+    <string name="chat_ui_more">More options</string>
+    <string name="chat_ui_menu_clear">Clear conversation</string>
+    <string name="chat_ui_menu_privacy">Privacy policy</string>
+    <string name="chat_ui_menu_about">About</string>
+    <string name="chat_ui_clear_title">Clear conversation?</string>
+    <string name="chat_ui_clear_body">This deletes all messages on this device. It cannot be undone.</string>
+    <string name="chat_ui_clear_confirm">Clear</string>
+    <string name="chat_ui_cancel">Cancel</string>
+    <string name="chat_ui_close">Close</string>
+
+    <string name="chat_ui_privacy_policy_url" translatable="false">https://example.com/aster-agent/privacy</string>
+    <string name="chat_ui_privacy_unavailable">No browser is available to open the privacy policy.</string>
+    <string name="chat_ui_about_title">About Aster Agent</string>
+    <string name="chat_ui_about_body">A local-first AI assistant. Your chat history stays on this device; the messages needed for a reply are sent to your configured model provider.</string>
+    <string name="chat_ui_about_version">Version %1$s</string>
+
+    <string name="chat_ui_consent_title">Before you start</string>
+    <string name="chat_ui_consent_body">Aster Agent sends the messages you enter and recent chat history to a third-party AI model provider so it can reply. Tool results are sent only when needed to complete a reply. Do not share sensitive personal data.</string>
+    <string name="chat_ui_consent_agree">Agree and continue</string>
+    <string name="chat_ui_consent_link">Read the privacy policy</string>
+
+    <string name="chat_ui_copy">Copy</string>
+    <string name="chat_ui_copied">Message copied</string>
+    <string name="chat_ui_report">Report response</string>
+    <string name="chat_ui_report_title">Report AI response</string>
+    <string name="chat_ui_report_body">Tell us what is wrong with this response. Reports are stored on this device for review.</string>
+    <string name="chat_ui_report_reason_harmful">Harmful or unsafe</string>
+    <string name="chat_ui_report_reason_sexual">Sexual content</string>
+    <string name="chat_ui_report_reason_hate">Hate or harassment</string>
+    <string name="chat_ui_report_reason_violence">Violence</string>
+    <string name="chat_ui_report_reason_other">Other</string>
+    <string name="chat_ui_report_details">Additional details (optional)</string>
+    <string name="chat_ui_report_submit">Submit report</string>
+    <string name="chat_ui_report_thanks_title">Report received</string>
+    <string name="chat_ui_report_thanks_body">Thank you. Your report has been saved for review.</string>
+    <string name="chat_ui_report_thanks_ok">Done</string>
 </resources>

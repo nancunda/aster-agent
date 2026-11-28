@@ -5,10 +5,13 @@ import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
 import com.example.agent.domain.ToolCall
 import kotlinx.coroutines.flow.Flow
+import java.io.IOException
 
 public data class LlmMessage(
     val role: String,
     val content: String,
+    val toolCallId: String? = null,
+    val toolCalls: List<LlmToolCall> = emptyList(),
 )
 
 public data class LlmTool(
@@ -38,6 +41,17 @@ public interface LlmGateway {
     public fun stream(request: LlmRequest): Flow<LlmChunk>
 }
 
+/**
+ * Transport-level LLM failure with a safe, user-facing message.
+ *
+ * [errorBody] is never shown to the user; it exists for diagnostics and must stay out of logs.
+ */
+public open class LlmRequestException(
+    public val statusCode: Int,
+    public val errorBody: String? = null,
+    message: String,
+) : IOException(message)
+
 public interface ConversationRepository {
     public suspend fun load(id: ConversationId): Conversation
 
@@ -45,6 +59,9 @@ public interface ConversationRepository {
         id: ConversationId,
         message: Message,
     )
+
+    /** Removes every message stored for [id]. */
+    public suspend fun clear(id: ConversationId)
 }
 
 public data class ToolSpec(

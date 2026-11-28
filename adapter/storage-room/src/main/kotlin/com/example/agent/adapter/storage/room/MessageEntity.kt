@@ -26,4 +26,6 @@ public data class MessageEntity(
     val role: String,
     val content: String,
     val sequence: Long,
+    val toolCallId: String? = null,
+    val toolCallsJson: String? = null,
 )

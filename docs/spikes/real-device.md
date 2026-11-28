@@ -35,14 +35,14 @@ joined = "Hello! It's great to meet you."
 ```text
 Starting 2 tests on M2012K11AC - 13
 Finished 2 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 38s
+BUILD SUCCESSFUL in 1m 32s
 ```
 
 验证内容：
 
 - 普通多轮：Compose 输入 → 真实 API 流式完成 → Room 有非空 ASSISTANT 消息。
-- 工具审批：输入 “What time is it? Use the get_current_time tool.” → 审批卡片 → Approve → 工具执行 → Room 有 TOOL 消息。
-- 无 `ERROR` 横幅。
+- 工具闭环：输入 “What time is it? Use the get_current_time tool.” → 审批卡片 → Approve → 工具执行 → Room 有 TOOL 消息 → tool result 回传模型 → 第二次流式生成最终回答。
+- 无 `ERROR` 横幅，审批卡消失后不再残留 “Running tool”。
 - UI 亮色/暗色均已在设备截屏检查：空状态、Header、suggestion chips、输入栏、主题切换正常。
 
 安全：测试使用本地 `local.properties` 的 Key；Key 未提交。该测试默认跳过，必须显式传：
@@ -56,16 +56,21 @@ BUILD SUCCESSFUL in 38s
 ## 3. Room instrumentation
 
 ```text
-Starting 5 tests on M2012K11AC - 13
-Finished 5 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 23s
+Starting 7 tests on M2012K11AC - 13
+Finished 7 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 39s
 ```
 
-覆盖：append/load 顺序、空会话、多 conversation 隔离等。
+覆盖：
+
+- append/load 顺序、空会话、多 conversation 隔离。
+- tool call 元数据持久化（`toolCallId` / `toolCallsJson`）。
+- v1 → v2 迁移：旧消息保留，新列默认 `NULL`，schema 校验通过。
 
 ## 4. 已知限制
 
 - MIUI 的 `adb shell input` 被 `INJECT_EVENTS` 权限拦截；实机自动化必须用 instrumentation/Compose Test。
-- Debug APK 含 BuildConfig Key，不能分发。
+- Debug APK 含 BuildConfig Key，不能分发；release 构建不注入 Key。
 - 真实 API 测试默认跳过，避免 CI 依赖外部网络与密钥。
-- 当前只验证单轮消息；多轮历史/工具调用/审批未实现。
+- 审批中断恢复：重启后会把未完成的工具调用记为 denied；审批队列只在内存中，进程死亡期间不会弹出审批。
+- 上下文窗口当前按最近 40 条消息裁剪，尚未做 token 级预算与摘要。

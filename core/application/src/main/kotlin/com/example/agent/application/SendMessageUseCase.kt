@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import java.io.IOException
 
 public data class SendMessageCommand(
     val conversationId: ConversationId,
@@ -58,23 +59,42 @@ public class SendMessageUseCase(
                     content = command.text,
                 )
             conversations.append(command.conversationId, userMessage)
-            recordUserMessage(command, conversation)
+            recordUserMessage(command.conversationId, conversation)
 
-            emitAll(streamAssistant(command, conversation))
+            emitAll(
+                streamResponse(
+                    conversationId = command.conversationId,
+                    messages = buildMessages(conversation, command.text),
+                ),
+            )
         }.catch { error ->
-            recordFailure(command, error)
-            emit(SendMessageEvent.Failed(error.message ?: "unknown"))
+            recordFailure(command.conversationId, error)
+            emit(SendMessageEvent.Failed(error.toUserMessage()))
         }
 
-    private fun streamAssistant(
-        command: SendMessageCommand,
-        conversation: Conversation,
+    public fun continueConversation(conversationId: ConversationId): Flow<SendMessageEvent> =
+        flow {
+            val conversation = conversations.load(conversationId)
+            emitAll(
+                streamResponse(
+                    conversationId = conversationId,
+                    messages = buildMessages(conversation, currentUserMessage = null),
+                ),
+            )
+        }.catch { error ->
+            recordFailure(conversationId, error)
+            emit(SendMessageEvent.Failed(error.toUserMessage()))
+        }
+
+    private fun streamResponse(
+        conversationId: ConversationId,
+        messages: List<LlmMessage>,
     ): Flow<SendMessageEvent> =
         flow {
             val response = StringBuilder()
             var toolCalls = emptyList<LlmToolCall>()
 
-            llm.stream(buildRequest(command, conversation)).collect { chunk ->
+            llm.stream(buildRequest(conversationId, messages)).collect { chunk ->
                 if (chunk.text.isNotEmpty()) {
                     response.append(chunk.text)
                     emit(SendMessageEvent.Delta(chunk.text))
@@ -85,25 +105,47 @@ public class SendMessageUseCase(
             }
 
             if (toolCalls.isNotEmpty()) {
-                emitToolCallRequests(command, toolCalls)
+                persistAssistantToolCall(conversationId, response.toString(), toolCalls)
+                emitToolCallRequests(conversationId, toolCalls)
                 return@flow
             }
 
-            persistAssistant(command, response.toString())
+            persistAssistant(conversationId, response.toString())
         }
 
-    private fun buildRequest(
-        command: SendMessageCommand,
+    private fun buildMessages(
         conversation: Conversation,
+        currentUserMessage: String?,
+    ): List<LlmMessage> =
+        buildList {
+            add(LlmMessage("system", SYSTEM_PROMPT))
+            addAll(trimHistory(conversation.messages.mapNotNull(Message::toLlmMessage)))
+            currentUserMessage?.let { add(LlmMessage("user", it)) }
+        }
+
+    /**
+     * Keeps the prompt within a bounded window without splitting a tool-call group.
+     *
+     * History is only cut at a message boundary. If the window would start with a `tool` result,
+     * it walks back to the assistant message that produced it so the provider never receives an
+     * orphaned tool result.
+     */
+    private fun trimHistory(history: List<LlmMessage>): List<LlmMessage> {
+        if (history.size <= MAX_HISTORY_MESSAGES) return history
+        var start = history.size - MAX_HISTORY_MESSAGES
+        while (start > 0 && history[start].role == "tool") {
+            start -= 1
+        }
+        return history.subList(start, history.size)
+    }
+
+    private fun buildRequest(
+        conversationId: ConversationId,
+        messages: List<LlmMessage>,
     ): LlmRequest =
         LlmRequest(
-            conversationId = command.conversationId,
-            messages =
-                buildList {
-                    add(LlmMessage("system", SYSTEM_PROMPT))
-                    addAll(conversation.messages.mapNotNull(Message::toLlmMessage))
-                    add(LlmMessage("user", command.text))
-                },
+            conversationId = conversationId,
+            messages = messages,
             tools =
                 tools.tools().map { tool ->
                     LlmTool(
@@ -114,8 +156,31 @@ public class SendMessageUseCase(
                 },
         )
 
+    private suspend fun persistAssistantToolCall(
+        conversationId: ConversationId,
+        content: String,
+        toolCalls: List<LlmToolCall>,
+    ) {
+        conversations.append(
+            conversationId,
+            Message(
+                id = MessageId(ids.next()),
+                role = MessageRole.ASSISTANT,
+                content = content,
+                toolCalls =
+                    toolCalls.map { call ->
+                        ToolCall(
+                            id = ToolCallId(call.id),
+                            name = call.name,
+                            argumentsJson = call.argumentsJson,
+                        )
+                    },
+            ),
+        )
+    }
+
     private suspend fun FlowCollector<SendMessageEvent>.emitToolCallRequests(
-        command: SendMessageCommand,
+        conversationId: ConversationId,
         toolCalls: List<LlmToolCall>,
     ) {
         toolCalls.forEach { call ->
@@ -123,7 +188,7 @@ public class SendMessageUseCase(
                 TelemetryEvent(
                     name = "chat.tool_call_requested",
                     timestampMillis = time.nowMillis(),
-                    traceId = command.conversationId.value,
+                    traceId = conversationId.value,
                     attributes = mapOf("tool.name" to call.name),
                 ),
             )
@@ -140,7 +205,7 @@ public class SendMessageUseCase(
     }
 
     private suspend fun FlowCollector<SendMessageEvent>.persistAssistant(
-        command: SendMessageCommand,
+        conversationId: ConversationId,
         content: String,
     ) {
         val assistantMessage =
@@ -149,13 +214,13 @@ public class SendMessageUseCase(
                 role = MessageRole.ASSISTANT,
                 content = content,
             )
-        conversations.append(command.conversationId, assistantMessage)
+        conversations.append(conversationId, assistantMessage)
 
         telemetry.record(
             TelemetryEvent(
                 name = "chat.assistant_message",
                 timestampMillis = time.nowMillis(),
-                traceId = command.conversationId.value,
+                traceId = conversationId.value,
                 attributes = mapOf("response.length" to content.length.toString()),
             ),
         )
@@ -164,43 +229,82 @@ public class SendMessageUseCase(
     }
 
     private fun recordUserMessage(
-        command: SendMessageCommand,
+        conversationId: ConversationId,
         conversation: Conversation,
     ) {
         telemetry.record(
             TelemetryEvent(
                 name = "chat.user_message",
                 timestampMillis = time.nowMillis(),
-                traceId = command.conversationId.value,
+                traceId = conversationId.value,
                 attributes = mapOf("conversation.size" to conversation.messages.size.toString()),
             ),
         )
     }
 
     private fun recordFailure(
-        command: SendMessageCommand,
+        conversationId: ConversationId,
         error: Throwable,
     ) {
         telemetry.record(
             TelemetryEvent(
                 name = "chat.failed",
                 timestampMillis = time.nowMillis(),
-                traceId = command.conversationId.value,
-                attributes = mapOf("error" to (error.message ?: "unknown")),
+                traceId = conversationId.value,
+                attributes =
+                    mapOf(
+                        "error.type" to error.javaClass.simpleName,
+                        "error.status" to (error as? LlmRequestException)?.statusCode?.toString().orEmpty(),
+                    ),
             ),
         )
     }
 
+    private fun Throwable.toUserMessage(): String =
+        when (this) {
+            is LlmRequestException ->
+                when (statusCode) {
+                    401, 403 -> "Authentication failed. Check the model service configuration."
+                    408 -> "The model service timed out. Please try again."
+                    429 -> "Too many requests. Please wait a moment and try again."
+                    in 500..599 -> "The model service is temporarily unavailable. Please try again."
+                    else -> "The model request failed (HTTP $statusCode). Please try again."
+                }
+
+            is IOException -> "Network error. Check your connection and try again."
+            else -> "Something went wrong. Please try again."
+        }
+
     private companion object {
         private const val SYSTEM_PROMPT =
-            "You are a concise Android AI agent. Use tools when they are needed."
+            "You are a concise AI agent running on Android. Use tools when they are needed."
+        private const val MAX_HISTORY_MESSAGES = 40
     }
 }
 
 private fun Message.toLlmMessage(): LlmMessage? =
     when (role) {
         MessageRole.USER -> LlmMessage("user", content)
-        MessageRole.ASSISTANT -> LlmMessage("assistant", content)
-        MessageRole.TOOL -> LlmMessage("user", "Tool result (${id.value}): $content")
+        MessageRole.ASSISTANT ->
+            LlmMessage(
+                role = "assistant",
+                content = content,
+                toolCalls =
+                    toolCalls.map { call ->
+                        LlmToolCall(
+                            id = call.id.value,
+                            name = call.name,
+                            argumentsJson = call.argumentsJson,
+                        )
+                    },
+            )
+
+        MessageRole.TOOL ->
+            if (toolCallId == null) {
+                LlmMessage("user", "Tool result (${id.value}): $content")
+            } else {
+                LlmMessage(role = "tool", content = content, toolCallId = toolCallId)
+            }
+
         MessageRole.SYSTEM -> null
     }
