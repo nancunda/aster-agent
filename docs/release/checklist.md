@@ -5,19 +5,18 @@
 
 > 当前状态说明
 >
-> - `app_name` = **Aster Agent**，是占位工作名；首次上架前必须完成商标/品牌确认。
-> - `applicationId` = `com.example.agent.app`，也是占位包名；首次上传后无法更改，
->   必须在上架前定稿。
-> - release 的 `LLM_API_KEY` 固定为空。`MainActivity` 在 release 且 base URL 为空时使用
->   `UnconfiguredLlmGateway`，不会回退假实现；当前默认 base URL 是 `https://llm.invalid/v1`
->   占位，必须在发布前注入真实后端代理地址。
+> - `app_name` = **Aster Agent**；v0.1.0 发布使用该名称。
+> - `applicationId` = `io.github.nancunda.asteragent`（GitHub 命名空间）；首次上架后无法更改。
+> - release 的 `LLM_API_KEY` 固定为空，默认 base URL 为空；v0.1.0 使用用户自带模型
+>   （BYOK）：Settings → Model service 填写 HTTPS 端点、Model、API Key，Key 加密存本机。
 > - AI 生成内容举报入口已实现（应用内对话框 + 本地队列）；仍需要后端接收与审核流程。
 
 ## 0. 一次性上架决策
 
-- [ ] 确定最终 `applicationId`（当前 `com.example.agent.app` 为占位）。
-- [ ] 确认品牌名 `Aster Agent` 的商标与商店展示名。
-- [ ] 准备隐私政策 URL、支持邮箱、开发者账号与 Play Console 权限。
+- [x] 确定 v0.1.0 `applicationId`：`io.github.nancunda.asteragent`（GitHub 命名空间）。
+- [x] 隐私政策：`docs/privacy.md`，应用内链接到 GitHub 托管页面。
+- [ ] 确认品牌名 `Aster Agent` 的商标与商店展示名（如后续上架 Play）。
+- [ ] 准备支持邮箱、开发者账号与 Play Console 权限（GitHub Release 不需要）。
 - [ ] 确定 AI 生成内容举报/反馈入口的后端处置流程（应用内入口已实现，队列当前仅本地）。
 - [ ] 确认目标市场、内容分级、目标受众（是否面向儿童）。
 - [ ] 准备 512×512 商店图标、Feature Graphic、截图、简短/完整描述。
@@ -26,7 +25,7 @@
 ## 1. 版本与构建
 
 - [ ] `versionCode` 单调递增；`versionName` 与商店发布说明一致。
-- [ ] 默认值：`versionCode=1`、`versionName=0.1.0`。
+- [x] v0.1.0 默认值：`versionCode=1`、`versionName=0.1.0`。
 - [ ] 本次发布使用 Gradle property 覆盖，例如：
 
 ```bash

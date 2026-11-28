@@ -63,7 +63,7 @@
     <string name="chat_ui_cancel">Cancel</string>
     <string name="chat_ui_close">Close</string>
 
-    <string name="chat_ui_privacy_policy_url" translatable="false">https://example.com/aster-agent/privacy</string>
+    <string name="chat_ui_privacy_policy_url" translatable="false">https://github.com/nancunda/aster-agent/blob/main/docs/privacy.md</string>
     <string name="chat_ui_privacy_unavailable">No browser is available to open the privacy policy.</string>
     <string name="chat_ui_about_title">About Aster Agent</string>
     <string name="chat_ui_about_body">A local-first AI assistant. Your chat history stays on this device; the messages needed for a reply are sent to your configured model provider.</string>

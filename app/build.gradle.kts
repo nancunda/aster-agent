@@ -114,7 +114,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.agent.app"
+        applicationId = "io.github.nancunda.asteragent"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
@@ -164,7 +164,7 @@ android {
                     configValue(
                         key = "llm.releaseBaseUrl",
                         environmentKey = "LLM_RELEASE_BASE_URL",
-                        fallback = "https://llm.invalid/v1",
+                        fallback = "",
                     ),
                 ),
             )
