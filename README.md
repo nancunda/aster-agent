@@ -147,7 +147,7 @@ $env:ANDROID_SERIAL='<device serial>'
 
 - 单 Activity + 自维护回退栈；无 Navigation Compose/ViewModel，Activity 重建或进程死亡后控制器重建。已落库消息可恢复，进行中的流式回复会丢失。
 - 审批队列只在内存；进程被杀后下次启动把未完成调用记为 denied（不会恢复审批弹窗）。
-- 删除会话时 `ChatFeatureProvider.release` 只移除缓存，不取消已在运行的流式协程；删除与流式并发存在晚到写入风险。
+- 删除会话时 `ChatFeatureProvider.release` 调用 `ChatFeature.discard()` 停止后台 job、清空缓存后再删除 Room 数据；清空全部时先 discard 再 `clearAll()`。
 - 会话列表无搜索、分页、手动重命名；标题取首条用户消息前 60 字符，预览取最近一条可见消息前 96 字符。
 - 工具执行无超时/幂等键；工具参数只做 JSON 对象形状校验，未做完整 JSON Schema。
 - 上下文按最近 40 条消息裁剪，未做 token 级预算/摘要。
@@ -163,8 +163,8 @@ $env:ANDROID_SERIAL='<device serial>'
 
 ## 9. 下一步
 
-1. 引入 ViewModel/`SavedStateHandle`，补齐配置变更和进程恢复；补多级导航专项 instrumentation。
-2. 会话列表增强：搜索、手动重命名、分页/置顶；删除会话时显式取消进行中的流式任务。
+1. 引入 ViewModel/`SavedStateHandle`，补齐配置变更和进程恢复。
+2. 会话列表增强：搜索、手动重命名、分页/置顶。
 3. 接入后端代理/短期令牌，替换 release 占位 URL；轮换已暴露的本地 Key。
 4. 托管隐私政策与 ToS，替换应用内占位 URL；完成 Data Safety/AI 申报。
 5. 举报队列上报后端，并补管理/保留期。
