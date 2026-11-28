@@ -6,7 +6,7 @@
 ## 1. 首次启动披露
 
 - `MainActivity` 读取 `agent_preferences.privacy_consent_v1`。
-- 未同意时 `ChatScreen` 显示不可取消的 `ConsentDialog`，说明消息与最近历史会发送给第三方模型服务商。
+- 未同意时 `AgentApp` 在根层显示不可取消的 `PrivacyConsentDialog`，说明消息与最近历史会发送给第三方模型服务商。
 - 用户必须点击 “Agree and continue” 才能使用；同意状态持久化在 SharedPreferences。
 - 对话框内提供隐私政策链接；URL 目前是占位符 `res/values/strings.xml` 的 `chat_ui_privacy_policy_url`，上线前必须替换为托管 HTTPS 地址。
 
@@ -21,9 +21,10 @@
 
 ## 3. 数据删除
 
-- Header 菜单 → “Clear conversation” → 二次确认。
-- `ChatController.clearConversation()` 取消进行中的任务、清空 UI，并调用 `ConversationRepository.clear()` 删除 Room 中该会话的全部消息。
-- 目前是单会话模型（`ConversationId("default")`）；未来加会话列表时需要逐会话删除。
+- Chat header 菜单 → “Clear conversation” → 二次确认。
+- `ChatController.clearConversation()` 取消进行中的任务、清空 UI，并调用 `ConversationRepository.clear()` 删除 Room 中当前会话的全部消息。
+- 会话列表支持逐个删除；Settings → “Clear all conversations” 删除全部会话并 `chatFeatures.clear()`。
+- 删除会话时 `ChatFeatureProvider.release(id)` 只移除缓存，不取消正在运行的流式协程；该边界见 `docs/architecture/navigation.md`。
 
 ## 4. 网络与日志
 

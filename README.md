@@ -2,17 +2,18 @@
 
 Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机端运行，LLM 通过云端 API 接入。
 
-当前已跑通：真实 LLM 多轮流式调用、标准 tool loop（审批 → 执行 → tool result 回传 → 继续生成）、Room 持久化与迁移、发布硬化（R8/签名条件配置/AAB）、隐私同意与 AI 回复举报、精致 Compose UI、架构门禁、实机 instrumentation。
+当前已跑通：真实 LLM 多轮流式调用、标准 tool loop（审批 → 执行 → tool result 回传 → 继续生成）、多会话与三级导航、Room 持久化与迁移、发布硬化（R8/签名条件配置/AAB）、隐私同意与 AI 回复举报、精致 Compose UI、架构门禁、实机 instrumentation。
 
 ## 1. 当前能力
 
-- `:feature:chat:ui`：Compose 界面（主题、空状态、气泡、流式光标、审批卡片、消息复制/举报、清空会话、隐私同意、滚动 FAB、深色模式、中文资源）。
-- `:feature:chat:impl`：`ChatController`，管理流式任务、工具审批队列、最大 4 步工具循环、会话恢复与错误状态。
-- `:core:application`：`SendMessageUseCase`、`ExecuteToolUseCase`、`LlmGateway`/`ConversationRepository`/`ToolRegistryPort`。
+- `:feature:chat:ui`：Compose 界面（会话列表、Chat、Settings、Privacy、About 多级导航；主题、空状态、气泡、流式光标、审批卡片、消息复制/举报、清空会话、隐私同意、滚动 FAB、深色模式、中文资源）。
+- `:feature:chat:api`：`ChatFeature`/`ChatUiState`、`ConversationListFeature`、`ChatFeatureProvider`，作为导航和 UI 的契约边界。
+- `:feature:chat:impl`：`ChatController` + `ConversationListController`；前者管理会话级流式任务、工具审批队列、最大 4 步工具循环、会话恢复与错误状态，后者观察会话列表并处理删除。
+- `:core:application`：`SendMessageUseCase`、`ExecuteToolUseCase`、`ConversationTitle`、`LlmGateway`/`ConversationRepository`/`ToolRegistryPort`。
 - `:adapter:llm-http`：OpenAI-compatible HTTP/SSE，支持多轮 messages、tools、流式 tool_calls 聚合、错误状态映射。
-- `:adapter:storage-room`：Room 2.8.5 会话/消息持久化，v1 → v2 迁移（tool 元数据）。
+- `:adapter:storage-room`：Room 2.8.5 会话/消息持久化，schema v3；v1 → v2（tool 元数据）、v2 → v3（`title`/`updatedAt`/`preview`）迁移。
 - `:feature:tools:impl`：`DefaultToolRegistry` + `get_current_time` 工具，含参数形状校验。
-- `:app`：组合根；debug 可读本地 Key，release 不含 Key 且不回退假实现。
+- `:app`：唯一组合根；`AgentApp` 管理 Level 0 会话列表、Level 1 Chat/Settings、Level 2 Privacy/About；控制器与 adapter 只在 `MainActivity` 装配，`ControllerChatFeatureProvider` 按会话缓存 `ChatFeature`。debug 可读本地 Key，release 不含 Key 且不回退假实现。
 - 发布工程：adaptive icon、DayNight 主题、R8/shrink、条件签名、`bundleRelease`、备份/明文/网络安全策略。
 - 架构门禁：模块图、Konsist、ArchUnit、BCV、detekt、ktlint、dependency-analysis、本地 CI。
 
@@ -37,7 +38,7 @@ Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机�
 :architecture-tests
 ```
 
-依赖规则见 `docs/architecture/module-map.md`。
+`:feature:chat:api` 承载 `ChatFeature`/`ConversationListFeature`/`ChatFeatureProvider` 契约；UI 只依赖 api/domain，`:app` 是唯一组合根。依赖规则见 `docs/architecture/module-map.md`，多级导航见 `docs/architecture/navigation.md`。
 
 ## 3. 本地配置（不提交）
 
@@ -99,10 +100,13 @@ $env:ANDROID_SERIAL='<device serial>'
 # Compose UI（9 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
-# Room + 迁移（7 个）
+# Room + 迁移（10 个：2 个迁移 + 8 个仓储）
 .\gradlew.bat :adapter:storage-room:connectedDebugAndroidTest
 
-# 真实 API / 完整 tool loop（默认跳过）
+# app instrumentation（3 个：1 个 smoke + 2 个真实 API；真实 API 默认跳过）
+.\gradlew.bat :app:connectedDebugAndroidTest
+
+# 只跑真实 API / 完整 tool loop
 .\gradlew.bat :app:connectedDebugAndroidTest `
   "-Pandroid.testInstrumentationRunnerArguments.class=com.example.agent.app.RealChatInstrumentedTest" `
   "-Pandroid.testInstrumentationRunnerArguments.realLlm=true"
@@ -110,9 +114,11 @@ $env:ANDROID_SERIAL='<device serial>'
 
 真实 API 测试覆盖：
 
-- 普通消息 → 流式回复 → Room 持久化。
+- 从会话列表新建会话 → 普通消息 → 流式回复 → Room 持久化。
 - “What time is it? Use get_current_time.” → 审批 → 工具执行 → tool result 回传 → 第二次生成最终回答。
 - 首次启动隐私同意。
+
+app 侧目前只有 1 个包名 smoke 和上述 2 个真实 API 流程；多级导航的专项 instrumentation 尚未补齐，测试矩阵与建议用例见 `docs/architecture/navigation.md`。
 
 证据：`docs/spikes/real-device.md`、`docs/spikes/tool-calling.md`。
 
@@ -124,6 +130,7 @@ $env:ANDROID_SERIAL='<device serial>'
 - `docs/adr/0004-real-llm-and-storage.md`：真实 LLM/Room/Compose 集成。
 - `docs/adr/0005-multi-turn-and-tools.md`：多轮/工具调用/审批。
 - `docs/architecture/tool-approval-flow.md`：标准 tool loop、审批队列、步数限制。
+- `docs/architecture/navigation.md`：多级导航、路由/回退栈、依赖倒置、缓存与 Room v3 状态模型。
 - `docs/architecture/ai-safety.md`：隐私同意、AI 举报、数据删除。
 - `docs/architecture/gate-spec.md`：门禁规范。
 - `docs/architecture/module-map.md`：模块与依赖方向。
@@ -132,10 +139,12 @@ $env:ANDROID_SERIAL='<device serial>'
 
 ## 8. 当前边界
 
+- 单 Activity + 自维护回退栈；无 Navigation Compose/ViewModel，Activity 重建或进程死亡后控制器重建。已落库消息可恢复，进行中的流式回复会丢失。
 - 审批队列只在内存；进程被杀后下次启动把未完成调用记为 denied（不会恢复审批弹窗）。
+- 删除会话时 `ChatFeatureProvider.release` 只移除缓存，不取消已在运行的流式协程；删除与流式并发存在晚到写入风险。
+- 会话列表无搜索、分页、手动重命名；标题取首条用户消息前 60 字符，预览取最近一条可见消息前 96 字符。
 - 工具执行无超时/幂等键；工具参数只做 JSON 对象形状校验，未做完整 JSON Schema。
 - 上下文按最近 40 条消息裁剪，未做 token 级预算/摘要。
-- 单会话（`ConversationId("default")`），无会话列表/新建/搜索。
 - 无自动重试/限流/成本核算；错误只映射为安全文案。
 - 举报队列仅写本地 `filesDir/ai_content_reports.jsonl`，尚未上报后端。
 - 隐私政策 URL 是占位符，发布前必须替换为托管 HTTPS 地址。
@@ -148,10 +157,11 @@ $env:ANDROID_SERIAL='<device serial>'
 
 ## 9. 下一步
 
-1. 接入后端代理/短期令牌，替换 release 占位 URL；轮换已暴露的本地 Key。
-2. 托管隐私政策与 ToS，替换应用内占位 URL；完成 Data Safety/AI 申报。
-3. 举报队列上报后端，并补管理/保留期。
-4. 接入崩溃/ANR 观测（Sentry/Firebase 或 Play Vitals 流程）。
-5. 会话列表/新建/删除 + ViewModel 状态保持。
-6. 工具超时/幂等/完整 JSON Schema；token 预算。
-7. 生成签名 AAB、Play 内部测试、预发布报告、staged rollout。
+1. 引入 ViewModel/`SavedStateHandle`，补齐配置变更和进程恢复；补多级导航专项 instrumentation。
+2. 会话列表增强：搜索、手动重命名、分页/置顶；删除会话时显式取消进行中的流式任务。
+3. 接入后端代理/短期令牌，替换 release 占位 URL；轮换已暴露的本地 Key。
+4. 托管隐私政策与 ToS，替换应用内占位 URL；完成 Data Safety/AI 申报。
+5. 举报队列上报后端，并补管理/保留期。
+6. 接入崩溃/ANR 观测（Sentry/Firebase 或 Play Vitals 流程）。
+7. 工具超时/幂等/完整 JSON Schema；token 预算。
+8. 生成签名 AAB、Play 内部测试、预发布报告、staged rollout。
