@@ -37,7 +37,7 @@ User message
 6. 单轮最多 4 个工具步骤（`MAX_TOOL_STEPS`）。超限调用会立即写入 denied tool result，保证历史合法。
 7. 多个 tool call 会逐个审批；全部解决后才继续生成。
 8. 取消/重启时未完成的调用会写入 denied tool result，避免遗留非法 history。
-9. 每个会话有独立的 `ChatController` 和审批队列；`ChatFeatureProvider` 按 `conversationId` 缓存，导航离开聊天页不会取消进行中的流式任务。删除会话时 `MainActivity` 调用 `release(id)` 移除缓存；该操作不取消 job，详见 `docs/architecture/navigation.md`。
+9. 每个会话有独立的 `ChatController` 和审批队列；`ChatFeatureProvider` 按 `conversationId` 缓存，导航离开聊天页不会取消进行中的流式任务。删除会话时 `MainActivity` 调用 `release(id)`，它先 `discard()` 停止 job 再移除缓存。
 
 ## 3. 工具清单与安全边界
 

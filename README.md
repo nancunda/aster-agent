@@ -22,7 +22,7 @@ Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机�
 - `:core:application`：`SendMessageUseCase`、`ExecuteToolUseCase`、`ConversationTitle`、`LlmGateway`/`ConversationRepository`/`ToolRegistryPort`。
 - `:adapter:llm-http`：OpenAI-compatible HTTP/SSE，支持多轮 messages、tools、流式 tool_calls 聚合、错误状态映射。
 - `:adapter:storage-room`：Room 2.8.5 会话/消息持久化，schema v3；v1 → v2（tool 元数据）、v2 → v3（`title`/`updatedAt`/`preview`）迁移。
-- `:feature:tools:impl`：`DefaultToolRegistry` + `get_current_time` 工具，含参数形状校验。
+- `:feature:tools:impl`：`DefaultToolRegistry` + 8 个工具——`get_current_time`、`search_web`（Bing HTML）、`fetch_url`（HTTPS/SSRF 防护）、`list_files`、`read_file`、`write_file`、`edit_file`、`run_command`（命令白名单、无 shell、10s/16KB 限制）；全部走审批与参数上限。
 - `:app`：唯一组合根；`AgentApp` 管理 Level 0 会话列表、Level 1 Chat/Settings、Level 2 Privacy/About/Reports；控制器与 adapter 只在 `MainActivity` 装配，`ControllerChatFeatureProvider` 按会话缓存 `ChatFeature`。debug 可读本地 Key，release 不含 Key 且不回退假实现。
 - 发布工程：adaptive icon、DayNight 主题、R8/shrink、条件签名、`bundleRelease`、备份/明文/网络安全策略。
 - 架构门禁：模块图、Konsist、ArchUnit、BCV、detekt、ktlint、dependency-analysis、本地 CI。
@@ -131,7 +131,7 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 ```powershell
 $env:ANDROID_SERIAL='<device serial>'
 
-# Compose UI（27 个）
+# Compose UI（28 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
 # Room + 迁移（11 个：2 个迁移 + 9 个仓储）
@@ -139,6 +139,9 @@ $env:ANDROID_SERIAL='<device serial>'
 
 # app instrumentation（14 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 2 个真实 API；真实 API 默认跳过）
 .\gradlew.bat :app:connectedDebugAndroidTest
+
+# 工具单测（34 个）
+.\gradlew.bat :feature:tools:impl:test
 
 # 只跑真实 API / 完整 tool loop
 .\gradlew.bat :app:connectedDebugAndroidTest `
