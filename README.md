@@ -6,8 +6,9 @@ Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机�
 
 ## 1. 当前能力
 
-- `:feature:chat:ui`：Compose 界面（会话列表、Chat、Settings、Privacy、About、Reports 多级导航；主题、空状态、气泡、流式光标、审批卡片、消息复制/举报、清空会话、隐私同意、举报历史、滚动 FAB、深色模式、中文资源）。
+- `:feature:chat:ui`：Compose 界面（会话列表、Chat、Settings、Privacy、About、Reports 多级导航；首页搜索、48dp 触控目标、720dp/840dp 响应式内容宽度、edge-to-edge、主题、空状态、气泡、流式光标、审批卡片、消息复制/举报、清空会话、隐私同意、举报历史、滚动 FAB、深色模式、中文资源）。
 - `:feature:chat:api`：`ChatFeature`/`ChatUiState`、`ConversationListFeature`、`ChatFeatureProvider`，作为导航和 UI 的契约边界。
+- `:feature:chat:fake`：上层 fake（`FakeChatFeature`/`FakeChatFeatureProvider`/`FakeConversationListFeature`），让 `AgentApp` 完全脱离 Room/网络做导航与交互测试。
 - `:feature:chat:impl`：`ChatController` + `ConversationListController`；前者管理会话级流式任务、工具审批队列、最大 4 步工具循环、会话恢复与错误状态，后者观察会话列表并处理删除。
 - `:core:application`：`SendMessageUseCase`、`ExecuteToolUseCase`、`ConversationTitle`、`LlmGateway`/`ConversationRepository`/`ToolRegistryPort`。
 - `:adapter:llm-http`：OpenAI-compatible HTTP/SSE，支持多轮 messages、tools、流式 tool_calls 聚合、错误状态映射。
@@ -28,6 +29,7 @@ Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机�
 :observability:impl-noop
 :feature:chat:api
 :feature:chat:impl
+:feature:chat:fake
 :feature:chat:ui
 :feature:tools:api
 :feature:tools:impl
@@ -97,13 +99,13 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 ```powershell
 $env:ANDROID_SERIAL='<device serial>'
 
-# Compose UI（22 个）
+# Compose UI（27 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
 # Room + 迁移（11 个：2 个迁移 + 9 个仓储）
 .\gradlew.bat :adapter:storage-room:connectedDebugAndroidTest
 
-# app instrumentation（8 个：1 个 smoke + 5 个多级导航 + 2 个真实 API；真实 API 默认跳过）
+# app instrumentation（14 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 2 个真实 API；真实 API 默认跳过）
 .\gradlew.bat :app:connectedDebugAndroidTest
 
 # 只跑真实 API / 完整 tool loop
@@ -126,6 +128,8 @@ $env:ANDROID_SERIAL='<device serial>'
 - 从测试自有 Room 连接写入会话后，列表显示、删除确认、条目消失；
 - 清空全部会话后 Home 空状态。
 
+`AgentAppFakeTest` 用 `:feature:chat:fake` 直接渲染 `AgentApp`，不启动 `MainActivity`、不碰 Room/网络，覆盖首页/会话/搜索入口、Settings/Privacy/About/Reports、清空与隐私同意。
+
 证据：`docs/spikes/real-device.md`、`docs/spikes/tool-calling.md`。
 
 ## 7. 架构与文档
@@ -142,6 +146,8 @@ $env:ANDROID_SERIAL='<device serial>'
 - `docs/architecture/module-map.md`：模块与依赖方向。
 - `docs/architecture/worktree-playbook.md`：并行开发手册。
 - `docs/architecture/integration-plan.md`：集成计划。
+- `docs/design/ui-ux-resources.md`：62 条 Material 3 / Android / Compose / 工具 / 灵感资源。
+- `docs/design/ui-audit-and-roadmap.md`：当前 UI/UX 审计与 P0/P1/P2 路线图。
 
 ## 8. 当前边界
 

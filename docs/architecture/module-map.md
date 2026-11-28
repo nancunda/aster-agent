@@ -15,6 +15,7 @@
 :observability:impl-noop     Kotlin JVM，NoopTelemetry
 :feature:chat:api            Kotlin JVM，ChatFeature/ChatUiState/ConversationListFeature/ChatFeatureProvider
 :feature:chat:impl           Android library，ChatController/ConversationListController
+:feature:chat:fake           Kotlin JVM，上层 fakes（ChatFeature/Provider/ConversationListFeature）
 :feature:chat:ui             Android library，Chat/ConversationList/Settings/Privacy/About/Reports Compose 屏幕
 :feature:tools:api           Kotlin JVM，ToolRegistry
 :feature:tools:impl          Android library，DefaultToolRegistry（get_current_time）
@@ -87,6 +88,16 @@ MainActivity（唯一组合根）
 - `AgentApp` 只 import `feature:chat:api`、`feature:chat:ui` 和 Android/Compose 类型，不 import `feature:chat:impl`、adapter、`core:application`。
 - `ChatController`/`ConversationListController` 只由 `MainActivity` 创建；`ControllerChatFeatureProvider` 按 `conversationId` 缓存 `ChatFeature`，导航离开聊天页不会中断流式回复。
 - 导航层级、回退栈、缓存生命周期和测试策略见 `docs/architecture/navigation.md`。
+
+### 2.2 上层 fake
+
+`:feature:chat:fake` 只依赖 `feature:chat:api` 与 `core:domain`，实现：
+
+- `FakeConversationListFeature`
+- `FakeChatFeature`
+- `FakeChatFeatureProvider`
+
+`:app` 仅在 `androidTestImplementation` 引入它。`AgentAppFakeTest` 直接渲染 `AgentApp`，不启动 `MainActivity`、不访问 Room/网络，用来验证“上层只依赖接口即可运行”。生产 APK 不包含该模块。
 
 ## 3. 规则
 

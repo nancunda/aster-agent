@@ -72,22 +72,22 @@ BUILD SUCCESSFUL in 13s
 ## 3.1 Compose UI instrumentation
 
 ```text
-Starting 22 tests on M2012K11AC - 13
-Finished 22 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 48s
+Starting 27 tests on M2012K11AC - 13
+Finished 27 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 1m 16s
 ```
 
-覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、Settings/Privacy/About、举报历史。
+覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史。
 
 ## 3.2 App navigation instrumentation
 
 ```text
-Starting 8 tests on M2012K11AC - 13
-Finished 10 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 28s
+Starting 14 tests on M2012K11AC - 13
+Finished 16 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 44s
 ```
 
-说明：8 个测试中包含 2 个默认跳过的真实 API 用例；5 个多级导航用例与 1 个包名 smoke 实际执行。
+说明：14 个测试中包含 2 个默认跳过的真实 API 用例；5 个多级导航、6 个纯 fake 驱动的 `AgentApp` 用例与 1 个包名 smoke 实际执行。
 
 覆盖：
 
@@ -96,6 +96,14 @@ BUILD SUCCESSFUL in 28s
 - New conversation → Chat → 返回首页。
 - Room 播种会话 → 列表显示 → 删除确认 → 条目消失。
 - 清空全部 → 首页空状态。
+- `AgentAppFakeTest`：不启动 `MainActivity`、不访问 Room/网络，用 `:feature:chat:fake` 验证首页→Chat、新建/发送、Settings/Privacy/About/Reports、清空与同意。
+
+## 3.2.1 IME / edge-to-edge 实机检查
+
+- `enableEdgeToEdge()` + `windowSoftInputMode=adjustNothing` + `imePadding()`。
+- 键盘弹出时 Chat 输入框保持在键盘上方（实机截图检查）。
+- 关闭搜索时清除焦点并隐藏 IME；返回 Chat 后不残留黑色 IME 区域。
+- 首页搜索：键盘弹出不遮挡输入框，结果列表可滚动。
 
 ## 3.3 Release 构建检查
 
