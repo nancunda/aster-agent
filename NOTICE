@@ -1,0 +1,26 @@
+Aster Agent
+Copyright 2026 Aster Agent contributors
+
+Aster Agent is an Android agent application built with Kotlin and Jetpack
+Compose. It runs a modular, hexagonal architecture on the device and connects
+to large language models through an HTTP API.
+
+This product includes software developed by third parties. See
+THIRD_PARTY_NOTICES.md for the main dependencies and their licenses. The
+authoritative license for each dependency is the one declared in the
+dependency's published POM or license file.
+
+Third-party trademarks
+----------------------
+Android, Google Play, Jetpack, and Jetpack Compose are trademarks of Google LLC.
+Kotlin and IntelliJ IDEA are trademarks of JetBrains s.r.o.
+Gradle is a trademark of Gradle, Inc.
+OkHttp and Okio are trademarks of Square, Inc.
+All other trademarks are the property of their respective owners.
+
+Aster Agent is an independent project and is not endorsed by, affiliated with,
+or sponsored by any of the trademark owners listed above. Trademark notices are
+provided for identification purposes only.
+
+This NOTICE file is provided for informational purposes and does not modify the
+terms of the Apache License, Version 2.0. See LICENSE.

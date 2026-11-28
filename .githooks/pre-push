@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Run the CPU-bound gates before pushing. Skip with SKIP_GRADLE_HOOK=1.
+set -euo pipefail
+export LC_ALL=C
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "[pre-push] 无法定位 Git 仓库根目录。" >&2
+  exit 1
+}
+cd "$repo_root"
+
+if [ "${SKIP_GRADLE_HOOK:-}" = "1" ] || [ "${SKIP_GRADLE_HOOK:-}" = "true" ]; then
+  echo "[pre-push] 警告：SKIP_GRADLE_HOOK=${SKIP_GRADLE_HOOK}，已跳过 Gradle 门禁。" >&2
+  echo "[pre-push] 远程 CI 仍会运行完整检查。" >&2
+  exit 0
+fi
+
+if [ -z "${JAVA_HOME:-}" ]; then
+  echo "[pre-push] 提示：JAVA_HOME 未设置；Gradle 可能无法找到 JDK 17。" >&2
+fi
+
+echo "[pre-push] 运行 Gradle 门禁：check buildHealth apiCheck moduleGraph" >&2
+echo "[pre-push] 临时跳过：SKIP_GRADLE_HOOK=1 git push" >&2
+
+if [ -x ./gradlew ]; then
+  ./gradlew --no-daemon check buildHealth :core:contract:apiCheck :app:assertModuleGraph
+else
+  sh ./gradlew --no-daemon check buildHealth :core:contract:apiCheck :app:assertModuleGraph
+fi

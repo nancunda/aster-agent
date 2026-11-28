@@ -1,6 +1,15 @@
 # Aster Agent
 
+[![CI](https://github.com/nancunda/aster-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nancunda/aster-agent/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Android 26+](https://img.shields.io/badge/Android-26%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+
 Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机端运行，LLM 通过云端 API 接入。
+
+快速入口：[模块结构](#2-模块) · [构建与门禁](#4-构建与门禁) · [测试](#6-实机测试) ·
+[贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [行为准则](CODE_OF_CONDUCT.md) ·
+[仓库配置](docs/github/repository-setup.md) · [许可证](#11-许可证)
 
 当前已跑通：真实 LLM 多轮流式调用、标准 tool loop（审批 → 执行 → tool result 回传 → 继续生成）、多会话与三级导航、Room 持久化与迁移、发布硬化（R8/签名条件配置/AAB）、隐私同意与 AI 回复举报、精致 Compose UI、架构门禁、实机 instrumentation。
 
@@ -78,6 +87,29 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 ```
 
 报告：`build/gate-reports/summary.md`。
+
+### 提交钩子（推荐）
+
+```powershell
+# Windows PowerShell
+.\tools\dev\install-hooks.ps1
+```
+
+```bash
+# Linux / macOS / Git Bash
+./tools/dev/install-hooks.sh
+```
+
+安装后设置 `core.hooksPath=.githooks`：
+
+- `pre-commit`：拒绝暂存 `local.properties`、`keystore.properties`、`*.jks`、
+  `*.keystore`、`*.p12`、`.env`，并扫描暂存 diff 中的 GitHub token、长 `sk-` Key、
+  AWS `AKIA`、私钥块等。
+- `commit-msg`：强制 Conventional Commits；允许 `merge:`、`fixup!`、`squash!`。
+- `pre-push`：运行 `check`、`buildHealth`、`:core:contract:apiCheck`、
+  `:app:assertModuleGraph`；可用 `SKIP_GRADLE_HOOK=1 git push` 临时跳过。
+
+详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 5. Release 构建
 
@@ -177,3 +209,20 @@ $env:ANDROID_SERIAL='<device serial>'
 6. 接入崩溃/ANR 观测（Sentry/Firebase 或 Play Vitals 流程）。
 7. 工具超时/幂等/完整 JSON Schema；token 预算。
 8. 生成签名 AAB、Play 内部测试、预发布报告、staged rollout。
+
+## 10. 贡献与社区
+
+- 环境准备、门禁、分支/worktree、Conventional Commits 与 PR 流程：
+  [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 漏洞报告：不要开公开 Issue，使用 GitHub Security Advisories，见 [SECURITY.md](SECURITY.md)。
+- 社区行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+- Issue/PR 模板、CODEOWNERS、Dependabot 与仓库规则：
+  [`.github/`](.github/) 和 [docs/github/repository-setup.md](docs/github/repository-setup.md)。
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)（当前 `0.1.0` 未发布）。
+
+## 11. 许可证
+
+本项目使用 [Apache License 2.0](LICENSE)，版权行 `Copyright 2026 Aster Agent contributors`。
+分发时请保留 [NOTICE](NOTICE)；第三方依赖及许可证摘要见
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（实际以依赖 POM/上游许可证为准）。
+Android、Google Play、Kotlin、Gradle、OkHttp 等商标归各自所有者，详见 `NOTICE`。
