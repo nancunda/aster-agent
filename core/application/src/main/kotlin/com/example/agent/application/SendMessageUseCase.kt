@@ -126,22 +126,6 @@ public class SendMessageUseCase(
             currentUserMessage?.let { add(LlmMessage("user", it)) }
         }
 
-    /**
-     * Keeps the prompt within a bounded window without splitting a tool-call group.
-     *
-     * History is only cut at a message boundary. If the window would start with a `tool` result,
-     * it walks back to the assistant message that produced it so the provider never receives an
-     * orphaned tool result.
-     */
-    private fun trimHistory(history: List<LlmMessage>): List<LlmMessage> {
-        if (history.size <= MAX_HISTORY_MESSAGES) return history
-        var start = history.size - MAX_HISTORY_MESSAGES
-        while (start > 0 && history[start].role == "tool") {
-            start -= 1
-        }
-        return history.subList(start, history.size)
-    }
-
     private fun buildRequest(
         conversationId: ConversationId,
         messages: List<LlmMessage>,
@@ -266,6 +250,5 @@ public class SendMessageUseCase(
     private companion object {
         private const val SYSTEM_PROMPT =
             "You are a concise AI agent running on Android. Use tools when they are needed."
-        private const val MAX_HISTORY_MESSAGES = 40
     }
 }
