@@ -16,4 +16,5 @@ detekt {
 dependencies {
     api(project(":core:application"))
     api(project(":core:domain"))
+    api(libs.kotlinx.coroutines.core)
 }

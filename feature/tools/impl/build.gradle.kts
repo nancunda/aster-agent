@@ -36,9 +36,10 @@ dependencies {
     api(project(":core:application"))
     api(project(":core:domain"))
     api(libs.kotlinx.coroutines.core)
+    api(libs.okhttp)
 
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.okhttp)
+    implementation(libs.okio)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -215,6 +215,11 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.runtime.saveable)
+    implementation(libs.androidx.compose.foundation.layout)
+    // Versionless: constrained by the Compose BOM.
+    implementation("androidx.compose.animation:animation")
+    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -224,6 +229,7 @@ dependencies {
     runtimeOnly(libs.kotlinx.coroutines.android)
 
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.monitor)
     androidTestImplementation(project(":feature:chat:fake"))
