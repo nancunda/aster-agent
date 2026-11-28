@@ -293,6 +293,7 @@ fun clear() {
 | Room | `AgentDatabaseMigrationTest` | 2 | 1→2 保留消息并加工具列；1→3 保留数据并加会话元数据 |
 | Room | `RoomConversationRepositoryTest` | 9 | 顺序、隔离、工具元数据、clearAll、摘要排序、标题首条获胜、空会话过滤 |
 | App instrumentation | `MainActivityTest` | 1 | 包名 smoke |
+| App instrumentation | `AppNavigationInstrumentedTest` | 5 | 首页、Settings/Privacy/About、新建会话、删除、清空全部 |
 | App instrumentation | `RealChatInstrumentedTest` | 2（默认跳过） | 真实 API 普通流式、审批→工具→继续生成；路径从会话列表新建会话进入 |
 
 命令：
@@ -305,14 +306,13 @@ fun clear() {
 
 ### 9.2 缺口与建议
 
-当前没有专门的多级导航 instrumentation 测试；`AgentApp` 的页面切换主要由人工验证和 `RealChatInstrumentedTest` 的“新建会话”路径间接覆盖。建议补：
+多级导航主流程已由 `AppNavigationInstrumentedTest` 覆盖。仍建议补：
 
-1. 启动落在 `home`，Settings 齿轮进入 `settings`，再进 `privacy`/`about`，系统返回逐级回到 `home`。
-2. 点击“新建会话”进入 `chat:{uuid}`，返回列表后会话出现；再次打开恢复 Room 消息。
-3. 列表删除会话后条目消失，`ControllerChatFeatureProvider` 释放缓存（可用 fake provider 做单元测试）。
-4. Settings 清空全部后列表为空，所有缓存控制器被清空。
-5. 流式回复中返回列表，列表可见会话且回复完成后 preview/排序更新；再次进入仍看到完整消息。
-6. 进程/配置重建后回退栈和聊天记录按预期恢复，进行中的流式任务按已知边界中止。
+1. 流式回复中返回列表，列表可见会话且回复完成后 preview/排序更新；再次进入仍看到完整消息。
+2. 删除正在流式输出的会话，确认 `discard` 后不会复活会话行。
+3. `ControllerChatFeatureProvider` 的 fake 单元测试：release/clear 调用 discard、get 缓存复用。
+4. 进程/配置重建后回退栈和聊天记录按预期恢复，进行中的流式任务按已知边界中止。
+5. 举报写入后 Reports 页面刷新（当前进入页面时读取快照）。
 
 Navigation 测试建议使用 `createAndroidComposeRule<MainActivity>()`，或直接给 `AgentApp` 注入 fake features 做 Compose 测试，避免依赖真实网络。
 

@@ -35,7 +35,7 @@ joined = "Hello! It's great to meet you."
 ```text
 Starting 2 tests on M2012K11AC - 13
 Finished 2 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 1m 32s
+BUILD SUCCESSFUL in 22s
 ```
 
 验证内容：
@@ -79,7 +79,25 @@ BUILD SUCCESSFUL in 48s
 
 覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、Settings/Privacy/About、举报历史。
 
-## 3.2 Release 构建检查
+## 3.2 App navigation instrumentation
+
+```text
+Starting 8 tests on M2012K11AC - 13
+Finished 10 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 28s
+```
+
+说明：8 个测试中包含 2 个默认跳过的真实 API 用例；5 个多级导航用例与 1 个包名 smoke 实际执行。
+
+覆盖：
+
+- 首页入口与隐私同意。
+- Settings → Privacy → 托管政策（拦截 ACTION_VIEW）→ About → 返回。
+- New conversation → Chat → 返回首页。
+- Room 播种会话 → 列表显示 → 删除确认 → 条目消失。
+- 清空全部 → 首页空状态。
+
+## 3.3 Release 构建检查
 
 ```text
 :app:assembleRelease / :app:bundleRelease = BUILD SUCCESSFUL

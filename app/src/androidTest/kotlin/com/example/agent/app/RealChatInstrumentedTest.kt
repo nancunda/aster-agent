@@ -2,8 +2,8 @@ package com.example.agent.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,7 +40,9 @@ class RealChatInstrumentedTest {
         composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput("Say hello in one short sentence.")
         composeRule.onNodeWithTag(ChatScreenTestTags.SEND).performClick()
 
-        composeRule.onNodeWithText("Say hello", substring = true).assertExists()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Say hello", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
 
         composeRule.waitUntil(timeoutMillis = 180_000) {
             composeRule

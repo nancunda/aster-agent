@@ -97,13 +97,13 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 ```powershell
 $env:ANDROID_SERIAL='<device serial>'
 
-# Compose UI（9 个）
+# Compose UI（22 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
-# Room + 迁移（10 个：2 个迁移 + 8 个仓储）
+# Room + 迁移（11 个：2 个迁移 + 9 个仓储）
 .\gradlew.bat :adapter:storage-room:connectedDebugAndroidTest
 
-# app instrumentation（3 个：1 个 smoke + 2 个真实 API；真实 API 默认跳过）
+# app instrumentation（8 个：1 个 smoke + 5 个多级导航 + 2 个真实 API；真实 API 默认跳过）
 .\gradlew.bat :app:connectedDebugAndroidTest
 
 # 只跑真实 API / 完整 tool loop
@@ -118,7 +118,13 @@ $env:ANDROID_SERIAL='<device serial>'
 - “What time is it? Use get_current_time.” → 审批 → 工具执行 → tool result 回传 → 第二次生成最终回答。
 - 首次启动隐私同意。
 
-app 侧目前只有 1 个包名 smoke 和上述 2 个真实 API 流程；多级导航的专项 instrumentation 尚未补齐，测试矩阵与建议用例见 `docs/architecture/navigation.md`。
+多级导航 instrumentation（`AppNavigationInstrumentedTest`）覆盖：
+
+- 首页入口与隐私同意；
+- Settings → Privacy → 托管政策（拦截 ACTION_VIEW）→ About → 返回；
+- New conversation → Chat → 返回首页；
+- 从测试自有 Room 连接写入会话后，列表显示、删除确认、条目消失；
+- 清空全部会话后 Home 空状态。
 
 证据：`docs/spikes/real-device.md`、`docs/spikes/tool-calling.md`。
 
