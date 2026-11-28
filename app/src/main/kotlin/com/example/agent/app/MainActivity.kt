@@ -123,8 +123,8 @@ class MainActivity : ComponentActivity() {
                     },
                     onClearAllConversations = {
                         lifecycleScope.launch {
-                            conversations.clearAll()
                             chatFeatures.clear()
+                            conversations.clearAll()
                         }
                     },
                     onReportMessage = { message, reason, note ->

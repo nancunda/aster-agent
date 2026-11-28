@@ -3,7 +3,7 @@
 - 日期：2026-11-28
 - 状态：已实现（基线 `87e1393`）
 - 关联：`app/.../AgentApp.kt`、`app/.../MainActivity.kt`、`app/.../ControllerChatFeatureProvider.kt`、`feature/chat/api`、`feature/chat/impl`、`feature/chat/ui`、`adapter/storage-room`
-- 导航层级：Level 0 会话列表；Level 1 Chat / Settings；Level 2 Privacy / About
+- 导航层级：Level 0 会话列表；Level 1 Chat / Settings；Level 2 Privacy / About / Reports
 
 ## 1. 目标与层级
 
@@ -16,6 +16,7 @@
 | Level 1 | Settings `settings` | 会话列表右上角齿轮 | 返回会话列表、进入 Privacy/About、清空全部会话 |
 | Level 2 | Privacy `privacy` | Settings、About | 返回上一页、用浏览器打开托管政策 |
 | Level 2 | About `about` | Settings | 返回 Settings、进入 Privacy |
+| Level 2 | Reports `reports` | Settings | 返回 Settings、查看本地 AI 举报历史 |
 
 页面对应关系：
 
@@ -24,8 +25,9 @@ home (Level 0)
  ├── chat:{conversationId} (Level 1)
  ├── settings (Level 1)
  │    ├── privacy (Level 2)
- │    └── about (Level 2)
- │         └── privacy (Level 2)
+ │    ├── about (Level 2)
+ │    │    └── privacy (Level 2)
+ │    └── reports (Level 2)
  └── 新建会话 -> chat:{newUuid} (Level 1)
 ```
 
@@ -46,6 +48,7 @@ home (Level 0)
 | `settings` | 无 | 1 | 设置页 |
 | `privacy` | 无 | 2 | 应用内隐私摘要 + 托管政策链接 |
 | `about` | 无 | 2 | 版本、模型、工具数量和应用说明 |
+| `reports` | 无 | 2 | 本地 AI 回复举报历史（只读） |
 
 常量定义在 `AgentApp.kt`：
 
@@ -54,6 +57,7 @@ private const val ROUTE_HOME = "home"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PRIVACY = "privacy"
 private const val ROUTE_ABOUT = "about"
+private const val ROUTE_REPORTS = "reports"
 private const val ROUTE_CHAT_PREFIX = "chat:"
 ```
 
@@ -131,7 +135,7 @@ AnimatedContent(
 `AgentApp` 是纯 Compose 导航壳，只依赖：
 
 - `feature:chat:api` 的 `ConversationListFeature`、`ChatFeatureProvider`、`ChatFeature`、`ChatUiState`/`ConversationListUiState` 等契约；
-- `feature:chat:ui` 的无状态页面（`ConversationListScreen`、`ChatScreen`、`SettingsScreen`、`PrivacyScreen`、`AboutScreen`、`PrivacyConsentDialog`）；
+- `feature:chat:ui` 的无状态页面（`ConversationListScreen`、`ChatScreen`、`SettingsScreen`、`PrivacyScreen`、`AboutScreen`、`ReportsScreen`、`PrivacyConsentDialog`）；
 - Android/Compose 基础 API；
 - 由 `:app` 传入的回调。
 
@@ -192,8 +196,9 @@ ChatScreen(state = state, onSend = feature::send, ...)
 |---|---|---|
 | `newConversationId` | `ids::next` | 生成新会话 UUID |
 | `onDeleteConversation` | `conversationList.delete(id)` + `chatFeatures.release(id)` | 删除单个会话并释放缓存 |
-| `onClearAllConversations` | `lifecycleScope.launch { conversations.clearAll(); chatFeatures.clear() }` | 删除全部会话并清空缓存 |
+| `onClearAllConversations` | `lifecycleScope.launch { chatFeatures.clear(); conversations.clearAll() }` | 先丢弃后台工作，再删除全部会话 |
 | `onReportMessage` | `LocalContentReportStore.record(...)` | 本地举报队列，不上传 |
+| `onLoadReports` | `LocalContentReportStore.read()` 映射为 `ContentReportUi` | Reports 页只读快照 |
 | `onAcceptConsent` | 写 SharedPreferences + 更新状态 | 关闭根层隐私同意对话框 |
 
 当前参数列表已经把版本、模型名、工具数量、同意状态和多个业务回调传给 `AgentApp`。这换来的是导航壳完全无 Android 依赖注入框架；代价是 `AgentApp` 的签名较长，后续可考虑收束成只读环境对象和 UI action 集合。
@@ -207,10 +212,11 @@ override fun get(conversationId: String): ChatFeature =
     features.getOrPut(conversationId) { create(conversationId) }
 
 override fun release(conversationId: String) {
-    features.remove(conversationId)
+    features.remove(conversationId)?.discard()
 }
 
 fun clear() {
+    features.values.forEach(ChatFeature::discard)
     features.clear()
 }
 ```
@@ -224,17 +230,14 @@ fun clear() {
 
 ### 7.2 删除与清空
 
-- 删除单个会话：`MainActivity` 调用 `conversationList.delete(id)`（异步删除 Room 数据），随后调用 `chatFeatures.release(id)` 移除缓存；再次打开同一 ID 会创建新的 `ChatController`，并从 Room 重新 hydrate（若删除已完成则为空会话）。
-- 清空全部：先 `conversations.clearAll()`，再 `chatFeatures.clear()`；所有已缓存控制器被丢弃。
-- Chat 页内的 “Clear conversation” 调用 `ChatFeature.clearConversation()`：取消当前 job、重置 `ChatUiState`、删除当前会话的 Room 数据，但控制器仍留在缓存中；下一次发送会重新创建会话行。
+- 删除单个会话：`MainActivity` 调用 `conversationList.delete(id)`（异步删除 Room 数据），随后调用 `chatFeatures.release(id)`；`release` 会先调用 `ChatFeature.discard()` 停止该会话的后台 job 并清空内存状态，避免晚到写入重新插入会话行。
+- 清空全部：先 `chatFeatures.clear()`（对每个缓存控制器 `discard`），再 `conversations.clearAll()`；这样流式/工具 job 不会在清空后落库。
+- Chat 页内的 “Clear conversation” 调用 `ChatFeature.clearConversation()`，然后 provider `release` 并返回会话列表；`clearConversation` 删除当前会话 Room 数据，`discard` 负责停止后台工作。
 - 缓存没有 LRU/上限，生命周期与 Activity 相同；访问过的会话越多，内存中的控制器越多，直到删除、清空或 Activity 重建。
 
-### 7.3 释放不等于取消
+### 7.3 discard 语义
 
-`release` 只把控制器移出 map，不调用任何 `dispose`/`cancel`，`ChatFeature` 也没有关闭协议。因此：
-
-- 如果用户在流式回复进行中返回列表并删除该会话，后台 job 仍可能继续；流式完成后的落库可能重新插入会话行（`appendMessage` 会在需要时插入 conversation）。这是当前删除/流式并发的已知竞态窗口。
-- 后续如果要在删除时强一致地停止生成，需要给 `ChatFeature` 增加 `dispose`/`close` 语义，或在 `release` 时显式取消该控制器的 job。
+`dispose`/`discard` 只用于删除场景：取消 job、丢弃 pending calls、重置 `ChatUiState`，不写任何 tool denial。普通的 `cancel()` 仍会为未完成工具调用写 denied tool result，保证 history 合法。
 
 ## 8. 状态模型与 Room v3
 
@@ -315,7 +318,7 @@ Navigation 测试建议使用 `createAndroidComposeRule<MainActivity>()`，或�
 - **单 Activity + 自维护回退栈**：没有 Navigation Compose、NavHost、深层链接和路由级 ViewModel。
 - **无 ViewModel/进程恢复**：`ChatController`、`ConversationListController` 和 provider 都由 `MainActivity` 持有；Activity 重建/进程死亡后重新创建。已落库消息从 Room 恢复，进行中的流式回复丢失；待审批状态只在内存，重启后 hydrate 会把未完成工具调用记为 denied。
 - **回退栈可保存、控制器不保存**：路由栈用 `rememberSaveable`，系统提供 saved state 时可恢复；缓存和 job 不在 saved state 中。
-- **释放不取消**：`release`/`clear` 只移除缓存，不取消后台协程；删除正在流式输出的会话存在晚到写入风险（见 7.3）。
+- **释放不取消（已修正）**：`release`/`clear` 现在调用 `ChatFeature.discard()` 取消后台 job 并清空内存状态，删除/清空不会再被晚到写入复活。`discard` 不写 tool denial，普通 `cancel()` 仍会写。
 - **审批状态只在内存**：未完成审批不会跨进程恢复；下次启动会写入 denied tool result 以保证历史合法。
 - **会话列表能力有限**：无搜索、分页、手动重命名、置顶、归档；标题只自动生成，预览只保留最近一条可见消息。
 - **同层转场方向**：`about -> privacy` 这类同层 push 使用后退方向，因为转场只比较 `routeDepth`。
