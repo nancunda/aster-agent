@@ -56,6 +56,28 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun settingsShowsModelConfigurationAndOpensEditor() {
+        var opened = false
+        setSettingsContent(
+            modelConfig =
+                ModelConfigUi(
+                    baseUrl = "https://api.example.com/v1",
+                    model = "gpt-test",
+                    hasApiKey = true,
+                    isConfigured = true,
+                ),
+            onOpenModelSettings = { opened = true },
+        )
+
+        composeRule
+            .onNodeWithText(string(R.string.chat_ui_settings_model_service_subtitle_configured))
+            .assertExists()
+        composeRule.onNodeWithTag(ChatScreenTestTags.SETTINGS_MODEL).performScrollTo().performClick()
+
+        composeRule.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test
     fun privacyScreenOpensHostedPolicy() {
         var hostedOpened = false
         composeRule.setContent {
@@ -110,6 +132,8 @@ class SettingsScreensTest {
         onOpenAbout: () -> Unit = {},
         onClearAllConversations: () -> Unit = {},
         onOpenReports: () -> Unit = {},
+        modelConfig: ModelConfigUi = ModelConfigUi(),
+        onOpenModelSettings: () -> Unit = {},
     ) {
         composeRule.setContent {
             AgentTheme {
@@ -121,6 +145,8 @@ class SettingsScreensTest {
                     onOpenAbout = onOpenAbout,
                     onClearAllConversations = onClearAllConversations,
                     onOpenReports = onOpenReports,
+                    modelConfig = modelConfig,
+                    onOpenModelSettings = onOpenModelSettings,
                 )
             }
         }

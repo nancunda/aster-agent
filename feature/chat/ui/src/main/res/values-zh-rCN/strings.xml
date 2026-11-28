@@ -151,4 +151,33 @@
     <string name="chat_ui_reports_intro">举报保存在本设备，不会自动上传。后续版本会发送给开发者审核。</string>
     <string name="chat_ui_reports_empty_title">还没有举报</string>
     <string name="chat_ui_reports_empty_body">打开回复的菜单并选择“举报回复”，即可标记有害或不安全内容。</string>
+
+    <string name="chat_ui_settings_model_service">模型服务</string>
+    <string name="chat_ui_settings_model_service_subtitle_configured">已配置</string>
+    <string name="chat_ui_settings_model_service_subtitle_not_configured">未配置</string>
+
+    <string name="chat_ui_model_settings_title">模型服务</string>
+    <string name="chat_ui_model_status_configured">已配置</string>
+    <string name="chat_ui_model_status_not_configured">未配置</string>
+    <string name="chat_ui_model_base_url">Base URL</string>
+    <string name="chat_ui_model_base_url_hint">https://api.example.com/v1</string>
+    <string name="chat_ui_model_name_label">模型</string>
+    <string name="chat_ui_model_name_hint">例如 gpt-4o-mini</string>
+    <string name="chat_ui_model_api_key">API Key</string>
+    <string name="chat_ui_model_api_key_hint">粘贴你的 API Key</string>
+    <string name="chat_ui_model_api_key_keep">留空表示保留已保存的 Key。</string>
+    <string name="chat_ui_model_api_key_security">加密保存在本设备。</string>
+    <string name="chat_ui_model_show_key">显示</string>
+    <string name="chat_ui_model_hide_key">隐藏</string>
+    <string name="chat_ui_model_save">保存</string>
+    <string name="chat_ui_model_clear">清除</string>
+    <string name="chat_ui_model_security_note">API Key 加密保存在本设备，只会发送到上方端点。请勿使用共享 Key。</string>
+    <string name="chat_ui_model_error_url">请输入以 https:// 开头的地址。不允许 http 或 localhost。</string>
+    <string name="chat_ui_model_error_model">请输入模型名称。</string>
+    <string name="chat_ui_model_error_api_key">请输入 API Key。</string>
+    <string name="chat_ui_model_error_save">无法保存配置，请重试。</string>
+    <string name="chat_ui_model_not_configured_title">模型服务未配置</string>
+    <string name="chat_ui_model_not_configured_body">添加 OpenAI 兼容端点和 API Key 后即可开始对话。</string>
+    <string name="chat_ui_model_not_configured_short">请先配置模型服务再开始对话。</string>
+    <string name="chat_ui_model_configure_action">配置模型服务</string>
 </resources>

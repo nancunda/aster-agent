@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,9 +38,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -51,6 +54,8 @@ import androidx.compose.ui.unit.dp
 internal fun ChatEmptyState(
     suggestionsEnabled: Boolean,
     onSend: (String) -> Unit,
+    isModelConfigured: Boolean = true,
+    onOpenModelSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -91,6 +96,43 @@ internal fun ChatEmptyState(
                 modifier = Modifier.widthIn(max = 340.dp),
             )
             Spacer(modifier = Modifier.height(24.dp))
+            if (!isModelConfigured) {
+                Surface(
+                    onClick = onOpenModelSettings,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag(ChatScreenTestTags.MODEL_CONFIGURE_EMPTY),
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                    tonalElevation = 0.dp,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.chat_ui_model_not_configured_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.chat_ui_model_not_configured_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.chat_ui_model_configure_action),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -99,19 +141,19 @@ internal fun ChatEmptyState(
                 SuggestionChip(
                     text = timeSuggestion,
                     accent = colors.primary,
-                    enabled = suggestionsEnabled,
+                    enabled = suggestionsEnabled && isModelConfigured,
                     onClick = { onSend(timeSuggestion) },
                 )
                 SuggestionChip(
                     text = summarizeSuggestion,
                     accent = colors.secondary,
-                    enabled = suggestionsEnabled,
+                    enabled = suggestionsEnabled && isModelConfigured,
                     onClick = { onSend(summarizeSuggestion) },
                 )
                 SuggestionChip(
                     text = planSuggestion,
                     accent = colors.tertiary,
-                    enabled = suggestionsEnabled,
+                    enabled = suggestionsEnabled && isModelConfigured,
                     onClick = { onSend(planSuggestion) },
                 )
             }
