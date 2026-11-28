@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.example.agent.adapter.llm.fake.FakeLlmGateway
 import com.example.agent.adapter.llm.http.OpenAiCompatibleLlmGateway
+import com.example.agent.adapter.llm.http.RetryingLlmGateway
 import com.example.agent.adapter.storage.room.AgentDatabase
 import com.example.agent.adapter.storage.room.RoomConversationRepository
 import com.example.agent.application.ExecuteToolUseCase
@@ -59,17 +60,19 @@ class MainActivity : ComponentActivity() {
                 UnconfiguredLlmGateway()
             }
         } else {
-            OpenAiCompatibleLlmGateway(
-                baseUrl = BuildConfig.LLM_BASE_URL,
-                apiKey = BuildConfig.LLM_API_KEY,
-                model = BuildConfig.LLM_MODEL,
-                client =
-                    OkHttpClient
-                        .Builder()
-                        .connectTimeout(30, TimeUnit.SECONDS)
-                        .readTimeout(60, TimeUnit.SECONDS)
-                        .callTimeout(5, TimeUnit.MINUTES)
-                        .build(),
+            RetryingLlmGateway(
+                OpenAiCompatibleLlmGateway(
+                    baseUrl = BuildConfig.LLM_BASE_URL,
+                    apiKey = BuildConfig.LLM_API_KEY,
+                    model = BuildConfig.LLM_MODEL,
+                    client =
+                        OkHttpClient
+                            .Builder()
+                            .connectTimeout(30, TimeUnit.SECONDS)
+                            .readTimeout(60, TimeUnit.SECONDS)
+                            .callTimeout(5, TimeUnit.MINUTES)
+                            .build(),
+                ),
             )
         }
     }
