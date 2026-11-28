@@ -56,9 +56,9 @@ BUILD SUCCESSFUL in 1m 32s
 ## 3. Room instrumentation
 
 ```text
-Starting 7 tests on M2012K11AC - 13
-Finished 7 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 39s
+Starting 11 tests on M2012K11AC - 13
+Finished 11 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 13s
 ```
 
 覆盖：
@@ -66,16 +66,18 @@ BUILD SUCCESSFUL in 39s
 - append/load 顺序、空会话、多 conversation 隔离。
 - tool call 元数据持久化（`toolCallId` / `toolCallsJson`）。
 - v1 → v2 迁移：旧消息保留，新列默认 `NULL`，schema 校验通过。
+- v1 → v3 迁移：会话 `title` / `updatedAt` / `preview` 新列。
+- 会话摘要排序、标题首条获胜、无可见消息的空会话过滤。
 
 ## 3.1 Compose UI instrumentation
 
 ```text
-Starting 9 tests on M2012K11AC - 13
-Finished 9 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 30s
+Starting 22 tests on M2012K11AC - 13
+Finished 22 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 48s
 ```
 
-覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议。
+覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、Settings/Privacy/About、举报历史。
 
 ## 3.2 Release 构建检查
 
