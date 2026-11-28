@@ -157,6 +157,7 @@ public fun AgentApp(
                     appVersion = appVersion,
                     toolCount = toolCount,
                     onBack = ::pop,
+                    onConversationCleared = onDeleteConversation,
                     onReportMessage = onReportMessage,
                 )
         }
@@ -196,6 +197,7 @@ private fun ChatRoute(
     appVersion: String,
     toolCount: Int,
     onBack: () -> Unit,
+    onConversationCleared: (String) -> Unit,
     onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit,
 ) {
     val feature = remember(conversationId, chatFeatures) { chatFeatures.get(conversationId) }
@@ -207,7 +209,11 @@ private fun ChatRoute(
         onCancel = feature::cancel,
         onApproveToolCall = feature::approveToolCall,
         onDenyToolCall = feature::denyToolCall,
-        onClearConversation = feature::clearConversation,
+        onClearConversation = {
+            feature.clearConversation()
+            onConversationCleared(conversationId)
+            onBack()
+        },
         onReportMessage = onReportMessage,
         onBack = onBack,
         conversationTitle = state.conversationTitle,

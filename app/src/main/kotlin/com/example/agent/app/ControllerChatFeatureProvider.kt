@@ -20,10 +20,11 @@ class ControllerChatFeatureProvider(
         }
 
     override fun release(conversationId: String) {
-        features.remove(conversationId)
+        features.remove(conversationId)?.cancel()
     }
 
     fun clear() {
+        features.values.forEach(ChatFeature::cancel)
         features.clear()
     }
 }

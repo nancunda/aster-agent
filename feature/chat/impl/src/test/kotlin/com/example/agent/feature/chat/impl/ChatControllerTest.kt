@@ -78,6 +78,7 @@ class ChatControllerTest {
 
             val state = controller.state.value
             assertFalse(state.isStreaming)
+            assertEquals("hello", state.conversationTitle)
             assertEquals(2, state.messages.size)
             assertEquals("hello", state.messages[0].content)
             assertEquals("Echo: hello", state.messages[1].content)
@@ -130,6 +131,54 @@ class ChatControllerTest {
             val state = controller.state.value
             assertEquals(1, state.messages.size)
             assertEquals("persisted hello", state.messages.single().content)
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `hydrates persisted conversation title`() =
+        runTest {
+            val repository = InMemoryRepository()
+            repository.append(
+                ConversationId("test"),
+                Message(
+                    id = MessageId("persisted-1"),
+                    role = MessageRole.USER,
+                    content = "Plan a trip to Rome",
+                ),
+            )
+            repository.ensureTitle(ConversationId("test"), "Trip to Rome")
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("unused")) }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            advanceUntilIdle()
+
+            assertEquals("Trip to Rome", controller.state.value.conversationTitle)
         }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

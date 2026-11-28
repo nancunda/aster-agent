@@ -52,6 +52,7 @@ class SendMessageUseCaseTest {
 
             assertEquals(listOf("hi", "Hello"), repository.messages.map { it.content })
             assertEquals(listOf(MessageRole.USER, MessageRole.ASSISTANT), repository.messages.map { it.role })
+            assertEquals("hi", repository.title)
             assertTrue(telemetry.events.any { it.name == "chat.user_message" })
             assertTrue(telemetry.events.any { it.name == "chat.assistant_message" })
         }
