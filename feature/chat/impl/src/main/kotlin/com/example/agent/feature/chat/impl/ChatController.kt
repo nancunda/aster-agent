@@ -139,6 +139,34 @@ public class ChatController(
         startStreaming(sendMessage(SendMessageCommand(conversationId, text)))
     }
 
+    override fun retryLastMessage() {
+        val current = mutableState.value
+        if (job?.isActive == true ||
+            current.isStreaming ||
+            current.pendingToolCall != null ||
+            current.isToolRunning ||
+            pendingCalls.isNotEmpty() ||
+            isSettlingTools ||
+            current.messages.none { it.role == MessageRole.USER }
+        ) {
+            return
+        }
+
+        toolSteps = 0
+        mutableState.update { it.copy(error = null) }
+
+        telemetry.record(
+            TelemetryEvent(
+                name = "chat.ui.retry",
+                timestampMillis = time.nowMillis(),
+                traceId = conversationId.value,
+            ),
+        )
+
+        // continueConversation rebuilds history from storage, so the user message is not duplicated.
+        startStreaming(sendMessage.continueConversation(conversationId))
+    }
+
     override fun approveToolCall() {
         resolvePendingTool(approve = true)
     }

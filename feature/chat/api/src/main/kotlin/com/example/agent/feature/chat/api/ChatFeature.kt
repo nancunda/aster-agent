@@ -30,6 +30,15 @@ public interface ChatFeature {
 
     public fun send(text: String)
 
+    /**
+     * Retries the most recent user message without appending it again.
+     *
+     * Implementations should ignore the call while a reply or tool interaction is still active, and
+     * when there is no user message to retry. The default is a no-op so lightweight test doubles
+     * remain source-compatible.
+     */
+    public fun retryLastMessage(): Unit = Unit
+
     public fun cancel()
 
     public fun approveToolCall()

@@ -49,6 +49,8 @@
     <string name="chat_ui_running_tool">正在运行工具…</string>
     <string name="chat_ui_running_tool_body">智能体正在处理，请稍候。</string>
     <string name="chat_ui_error_icon">错误</string>
+    <string name="chat_ui_retry">重试</string>
+    <string name="chat_ui_retry_last_reply">重试上一条回复</string>
 
     <string name="chat_ui_more">更多选项</string>
     <string name="chat_ui_menu_clear">清空对话</string>

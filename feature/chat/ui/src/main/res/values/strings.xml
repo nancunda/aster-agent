@@ -50,6 +50,8 @@
     <string name="chat_ui_running_tool">Running tool…</string>
     <string name="chat_ui_running_tool_body">The agent is working on it. This will only take a moment.</string>
     <string name="chat_ui_error_icon">Error</string>
+    <string name="chat_ui_retry">Retry</string>
+    <string name="chat_ui_retry_last_reply">Retry last reply</string>
 
     <string name="chat_ui_more">More options</string>
     <string name="chat_ui_menu_clear">Clear conversation</string>

@@ -78,6 +78,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +105,7 @@ public fun ChatScreen(
     onApproveToolCall: () -> Unit,
     onDenyToolCall: () -> Unit,
     modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
     onClearConversation: () -> Unit = {},
     onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
     onBack: () -> Unit = {},
@@ -251,6 +253,8 @@ public fun ChatScreen(
                 error?.let {
                     ChatErrorBanner(
                         error = it,
+                        onRetry = onRetry,
+                        retryEnabled = !isBusy,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
@@ -671,9 +675,12 @@ private fun ChatMessageList(
 @Composable
 private fun ChatErrorBanner(
     error: String,
+    onRetry: () -> Unit,
+    retryEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val retryDescription = stringResource(R.string.chat_ui_retry_last_reply)
     Surface(
         modifier =
             modifier
@@ -687,7 +694,7 @@ private fun ChatErrorBanner(
         tonalElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 6.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -699,8 +706,22 @@ private fun ChatErrorBanner(
             Text(
                 text = error,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(vertical = 6.dp),
             )
+            TextButton(
+                onClick = onRetry,
+                enabled = retryEnabled,
+                modifier =
+                    Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag(ChatScreenTestTags.RETRY)
+                        .semantics { contentDescription = retryDescription },
+            ) {
+                Text(stringResource(R.string.chat_ui_retry))
+            }
         }
     }
 }
