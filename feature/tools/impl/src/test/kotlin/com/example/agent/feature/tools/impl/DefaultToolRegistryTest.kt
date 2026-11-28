@@ -1,39 +1,50 @@
 package com.example.agent.feature.tools.impl
 
-import com.example.agent.domain.ToolCall
-import com.example.agent.domain.ToolCallId
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class DefaultToolRegistryTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    private fun registry(): DefaultToolRegistry = testRegistry(temporaryFolder.root)
+
     @Test
-    fun `exposes current time tool`() {
-        val registry = DefaultToolRegistry()
+    fun `exposes current time and agent tools`() {
+        val tools = registry().tools()
 
-        val tool = registry.tools().single()
-
-        assertEquals("get_current_time", tool.name)
-        assertTrue(tool.parametersJson.contains("\"type\":\"object\""))
+        assertEquals(8, tools.size)
+        assertEquals(
+            listOf(
+                "get_current_time",
+                "search_web",
+                "fetch_url",
+                "list_files",
+                "read_file",
+                "write_file",
+                "edit_file",
+                "run_command",
+            ),
+            tools.map { it.name },
+        )
+        tools.forEach { tool ->
+            val schema = Json.parseToJsonElement(tool.parametersJson)
+            assertTrue(schema.toString().contains("\"type\":\"object\""))
+        }
     }
 
     @Test
     fun `executes current time tool`() =
         runTest {
-            val registry = DefaultToolRegistry()
+            val result = registry().execute(toolCall("get_current_time", "{}"))
 
-            val result =
-                registry.execute(
-                    ToolCall(
-                        id = ToolCallId("call-1"),
-                        name = "get_current_time",
-                        argumentsJson = "{}",
-                    ),
-                )
-
-            assertEquals("call-1", result.callId)
+            assertEquals("call-get_current_time", result.callId)
             assertFalse(result.isError)
             assertTrue(result.content.isNotBlank())
         }
@@ -41,33 +52,16 @@ class DefaultToolRegistryTest {
     @Test
     fun `returns error for unknown tool`() =
         runTest {
-            val registry = DefaultToolRegistry()
-
-            val result =
-                registry.execute(
-                    ToolCall(
-                        id = ToolCallId("call-2"),
-                        name = "missing_tool",
-                        argumentsJson = "{}",
-                    ),
-                )
+            val result = registry().execute(toolCall("missing_tool", "{}"))
 
             assertTrue(result.isError)
+            assertTrue(result.content.contains("Unknown tool"))
         }
 
     @Test
     fun `rejects non empty arguments for current time`() =
         runTest {
-            val registry = DefaultToolRegistry()
-
-            val result =
-                registry.execute(
-                    ToolCall(
-                        id = ToolCallId("call-3"),
-                        name = "get_current_time",
-                        argumentsJson = """{"unexpected":true}""",
-                    ),
-                )
+            val result = registry().execute(toolCall("get_current_time", """{"unexpected":true}"""))
 
             assertTrue(result.isError)
             assertTrue(result.content.contains("Invalid arguments"))
@@ -76,17 +70,21 @@ class DefaultToolRegistryTest {
     @Test
     fun `rejects malformed arguments json`() =
         runTest {
-            val registry = DefaultToolRegistry()
+            val result = registry().execute(toolCall("get_current_time", "not-json"))
 
+            assertTrue(result.isError)
+            assertTrue(result.content.contains("Invalid arguments"))
+        }
+
+    @Test
+    fun `rejects unknown fields for tools`() =
+        runTest {
             val result =
-                registry.execute(
-                    ToolCall(
-                        id = ToolCallId("call-4"),
-                        name = "get_current_time",
-                        argumentsJson = "not-json",
-                    ),
+                registry().execute(
+                    toolCall("search_web", """{"query":"kotlin","extra":true}"""),
                 )
 
             assertTrue(result.isError)
+            assertTrue(result.content.contains("unexpected field"))
         }
 }

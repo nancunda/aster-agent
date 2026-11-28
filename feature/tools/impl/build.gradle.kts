@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
 }
 
@@ -24,11 +25,20 @@ kotlin {
     }
 }
 
+detekt {
+    buildUponDefaultConfig = true
+    // Network tools are implemented here, so allow okhttp3 while keeping the
+    // pure-JVM rules (no Android/Room/Retrofit imports).
+    config.setFrom(file("config/detekt.yml"))
+}
+
 dependencies {
     api(project(":core:application"))
     api(project(":core:domain"))
+    api(libs.kotlinx.coroutines.core)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
