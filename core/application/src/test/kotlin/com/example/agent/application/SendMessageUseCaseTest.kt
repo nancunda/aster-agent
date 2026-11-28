@@ -327,6 +327,10 @@ private class FakeConversationRepository : ConversationRepository {
     ) {
         messages += message
     }
+
+    override suspend fun clear(id: ConversationId) {
+        messages.clear()
+    }
 }
 
 private class RecordingTelemetry : TelemetryPort {

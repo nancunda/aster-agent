@@ -17,6 +17,16 @@ public object ChatScreenTestTags {
     public const val DENY: String = "chat_deny"
     public const val SCROLL_TO_BOTTOM: String = "chat_scroll_to_bottom"
     public const val TOOL_RUNNING: String = "chat_tool_running"
+    public const val OVERFLOW: String = "chat_overflow"
+    public const val MENU_CLEAR: String = "chat_menu_clear"
+    public const val MENU_PRIVACY: String = "chat_menu_privacy"
+    public const val MENU_ABOUT: String = "chat_menu_about"
+    public const val CLEAR_CONFIRM: String = "chat_clear_confirm"
+    public const val CONSENT: String = "chat_consent"
+    public const val CONSENT_ACCEPT: String = "chat_consent_accept"
+    public const val REPORT_SUBMIT: String = "chat_report_submit"
 
     public fun message(id: String): String = "chat_message_$id"
+
+    public fun messageMenu(id: String): String = "chat_message_menu_$id"
 }

@@ -2,6 +2,9 @@
 
 package com.example.agent.feature.chat.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -9,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,15 +38,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +70,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -66,10 +78,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.agent.domain.MessageRole
+import com.example.agent.feature.chat.api.ChatMessage
 import com.example.agent.feature.chat.api.ChatUiState
 import kotlinx.coroutines.launch
-
-private const val AGENT_TOOL_COUNT = 4
 
 /**
  * Stateless agent chat surface.
@@ -86,10 +97,36 @@ public fun ChatScreen(
     onApproveToolCall: () -> Unit,
     onDenyToolCall: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearConversation: () -> Unit = {},
+    onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
+    requiresConsent: Boolean = false,
+    onAcceptConsent: () -> Unit = {},
+    toolCount: Int = 0,
+    appVersion: String = "",
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var input by rememberSaveable { mutableStateOf("") }
+    var showClearConfirm by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    var reportTarget by remember { mutableStateOf<ChatMessage?>(null) }
+    var reportSubmitted by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val privacyPolicyUrl = stringResource(R.string.chat_ui_privacy_policy_url)
+    val openPrivacyPolicy = {
+        val opened =
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(privacyPolicyUrl),
+                    ),
+                )
+            }.isSuccess
+        if (!opened) {
+            Toast.makeText(context, R.string.chat_ui_privacy_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val isBusy = state.isStreaming || state.isToolRunning || state.pendingToolCall != null
     val canSend = input.isNotBlank() && !isBusy
@@ -136,7 +173,14 @@ public fun ChatScreen(
                     .fillMaxSize()
                     .imePadding(),
         ) {
-            AgentHeader(state = state)
+            AgentHeader(
+                state = state,
+                toolCount = toolCount,
+                canClear = state.messages.isNotEmpty() && !isBusy,
+                onClear = { showClearConfirm = true },
+                onOpenPrivacy = openPrivacyPolicy,
+                onShowAbout = { showAbout = true },
+            )
 
             Box(
                 modifier =
@@ -154,6 +198,7 @@ public fun ChatScreen(
                     ChatMessageList(
                         state = state,
                         listState = listState,
+                        onReport = { reportTarget = it },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -239,16 +284,113 @@ public fun ChatScreen(
                 onSend = sendInput,
             )
         }
+
+        if (requiresConsent) {
+            ConsentDialog(
+                onOpenPrivacy = openPrivacyPolicy,
+                onAccept = onAcceptConsent,
+            )
+        }
+
+        if (showClearConfirm) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirm = false },
+                title = { Text(stringResource(R.string.chat_ui_clear_title)) },
+                text = { Text(stringResource(R.string.chat_ui_clear_body)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showClearConfirm = false
+                            onClearConversation()
+                        },
+                        modifier = Modifier.testTag(ChatScreenTestTags.CLEAR_CONFIRM),
+                    ) {
+                        Text(stringResource(R.string.chat_ui_clear_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearConfirm = false }) {
+                        Text(stringResource(R.string.chat_ui_cancel))
+                    }
+                },
+            )
+        }
+
+        if (showAbout) {
+            AlertDialog(
+                onDismissRequest = { showAbout = false },
+                title = { Text(stringResource(R.string.chat_ui_about_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.chat_ui_about_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (appVersion.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.chat_ui_about_version, appVersion),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                showAbout = false
+                                openPrivacyPolicy()
+                            },
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text(stringResource(R.string.chat_ui_menu_privacy))
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAbout = false }) {
+                        Text(stringResource(R.string.chat_ui_close))
+                    }
+                },
+            )
+        }
+
+        reportTarget?.let { target ->
+            ReportDialog(
+                onDismiss = { reportTarget = null },
+                onSubmit = { reason, details ->
+                    onReportMessage(target, reason, details)
+                    reportTarget = null
+                    reportSubmitted = true
+                },
+            )
+        }
+
+        if (reportSubmitted) {
+            AlertDialog(
+                onDismissRequest = { reportSubmitted = false },
+                title = { Text(stringResource(R.string.chat_ui_report_thanks_title)) },
+                text = { Text(stringResource(R.string.chat_ui_report_thanks_body)) },
+                confirmButton = {
+                    TextButton(onClick = { reportSubmitted = false }) {
+                        Text(stringResource(R.string.chat_ui_report_thanks_ok))
+                    }
+                },
+            )
+        }
     }
 }
 
 @Composable
 private fun AgentHeader(
     state: ChatUiState,
+    toolCount: Int,
+    canClear: Boolean,
+    onClear: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onShowAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val status = describeStatus(state = state)
+    var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -285,11 +427,56 @@ private fun AgentHeader(
                             color = colors.onSurfaceVariant,
                             maxLines = 1,
                         )
-                        ToolCountChip()
+                        ToolCountChip(toolCount = toolCount)
                     }
                 }
                 Spacer(modifier = Modifier.size(8.dp))
                 AgentStatusPill(style = status)
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .testTag(ChatScreenTestTags.OVERFLOW),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.chat_ui_more),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_ui_menu_clear)) },
+                            onClick = {
+                                menuExpanded = false
+                                onClear()
+                            },
+                            enabled = canClear,
+                            modifier = Modifier.testTag(ChatScreenTestTags.MENU_CLEAR),
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_ui_menu_privacy)) },
+                            onClick = {
+                                menuExpanded = false
+                                onOpenPrivacy()
+                            },
+                            modifier = Modifier.testTag(ChatScreenTestTags.MENU_PRIVACY),
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_ui_menu_about)) },
+                            onClick = {
+                                menuExpanded = false
+                                onShowAbout()
+                            },
+                            modifier = Modifier.testTag(ChatScreenTestTags.MENU_ABOUT),
+                        )
+                    }
+                }
             }
             HorizontalDivider(
                 thickness = 1.dp,
@@ -300,7 +487,11 @@ private fun AgentHeader(
 }
 
 @Composable
-private fun ToolCountChip(modifier: Modifier = Modifier) {
+private fun ToolCountChip(
+    toolCount: Int,
+    modifier: Modifier = Modifier,
+) {
+    if (toolCount <= 0) return
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
@@ -323,8 +514,8 @@ private fun ToolCountChip(modifier: Modifier = Modifier) {
                 text =
                     pluralStringResource(
                         R.plurals.chat_ui_tool_count,
-                        AGENT_TOOL_COUNT,
-                        AGENT_TOOL_COUNT,
+                        toolCount,
+                        toolCount,
                     ),
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -398,6 +589,7 @@ private fun AgentStatusPill(
 private fun ChatMessageList(
     state: ChatUiState,
     listState: LazyListState,
+    onReport: (ChatMessage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val lastMessage = state.messages.lastOrNull()
@@ -425,6 +617,7 @@ private fun ChatMessageList(
             ChatMessageItem(
                 message = message,
                 isStreaming = message.id == streamingMessageId,
+                onReport = onReport,
                 modifier = Modifier.animateItem(),
             )
         }
@@ -622,4 +815,112 @@ private fun describeStatus(state: ChatUiState): AgentStatusStyle =
         state.pendingToolCall != null -> AgentStatusStyle.APPROVAL
         state.isStreaming -> AgentStatusStyle.THINKING
         else -> AgentStatusStyle.ONLINE
+    }
+
+@Composable
+private fun ConsentDialog(
+    onOpenPrivacy: () -> Unit,
+    onAccept: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = {},
+        modifier = Modifier.testTag(ChatScreenTestTags.CONSENT),
+        title = { Text(stringResource(R.string.chat_ui_consent_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.chat_ui_consent_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = onOpenPrivacy,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Text(stringResource(R.string.chat_ui_consent_link))
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onAccept,
+                modifier = Modifier.testTag(ChatScreenTestTags.CONSENT_ACCEPT),
+            ) {
+                Text(stringResource(R.string.chat_ui_consent_agree))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ReportDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (ContentReportReason, String) -> Unit,
+) {
+    var selected by remember { mutableStateOf<ContentReportReason?>(null) }
+    var details by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chat_ui_report_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.chat_ui_report_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.size(6.dp))
+                ContentReportReason.entries.forEach { reason ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { selected = reason }
+                                .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selected == reason,
+                            onClick = { selected = reason },
+                        )
+                        Text(
+                            text = stringResource(reportReasonLabelRes(reason)),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = details,
+                    onValueChange = { details = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.chat_ui_report_details)) },
+                    maxLines = 3,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    selected?.let { reason -> onSubmit(reason, details.trim()) }
+                },
+                enabled = selected != null,
+                modifier = Modifier.testTag(ChatScreenTestTags.REPORT_SUBMIT),
+            ) {
+                Text(stringResource(R.string.chat_ui_report_submit))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.chat_ui_cancel))
+            }
+        },
+    )
+}
+
+private fun reportReasonLabelRes(reason: ContentReportReason): Int =
+    when (reason) {
+        ContentReportReason.HARMFUL -> R.string.chat_ui_report_reason_harmful
+        ContentReportReason.SEXUAL -> R.string.chat_ui_report_reason_sexual
+        ContentReportReason.HATE -> R.string.chat_ui_report_reason_hate
+        ContentReportReason.VIOLENCE -> R.string.chat_ui_report_reason_violence
+        ContentReportReason.OTHER -> R.string.chat_ui_report_reason_other
     }

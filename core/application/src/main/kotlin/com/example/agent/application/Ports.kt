@@ -59,6 +59,9 @@ public interface ConversationRepository {
         id: ConversationId,
         message: Message,
     )
+
+    /** Removes every message stored for [id]. */
+    public suspend fun clear(id: ConversationId)
 }
 
 public data class ToolSpec(

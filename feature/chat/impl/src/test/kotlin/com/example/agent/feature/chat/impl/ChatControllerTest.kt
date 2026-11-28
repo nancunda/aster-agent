@@ -417,6 +417,54 @@ class ChatControllerTest {
             assertEquals(5, tools.size)
             assertTrue(tools.last().content.contains("step limit"))
         }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `clear conversation removes messages locally`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("answer")) }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("hello")
+            advanceUntilIdle()
+            assertEquals(2, controller.state.value.messages.size)
+
+            controller.clearConversation()
+            advanceUntilIdle()
+
+            assertTrue(
+                controller.state.value.messages
+                    .isEmpty(),
+            )
+            assertTrue(repository.load(ConversationId("test")).messages.isEmpty())
+        }
 }
 
 private class InMemoryRepository : ConversationRepository {
@@ -429,6 +477,10 @@ private class InMemoryRepository : ConversationRepository {
         message: Message,
     ) {
         messages += message
+    }
+
+    override suspend fun clear(id: ConversationId) {
+        messages.clear()
     }
 }
 

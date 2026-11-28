@@ -49,6 +49,10 @@ public class RoomConversationRepository(
             ),
         )
     }
+
+    override suspend fun clear(id: ConversationId) {
+        dao.deleteConversation(id.value)
+    }
 }
 
 private val json: Json = Json { ignoreUnknownKeys = true }

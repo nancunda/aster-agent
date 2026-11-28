@@ -21,5 +21,9 @@ public class InMemoryConversationRepository : ConversationRepository {
         }
     }
 
+    override suspend fun clear(id: ConversationId) {
+        conversations.remove(id)
+    }
+
     private fun emptyConversation(id: ConversationId): Conversation = Conversation(id, emptyList())
 }

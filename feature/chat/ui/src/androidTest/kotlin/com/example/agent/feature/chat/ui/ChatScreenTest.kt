@@ -8,6 +8,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.agent.domain.MessageRole
+import com.example.agent.feature.chat.api.ChatMessage
 import com.example.agent.feature.chat.api.ChatUiState
 import com.example.agent.feature.chat.api.PendingToolCall
 import org.junit.Assert.assertEquals
@@ -87,12 +90,88 @@ class ChatScreenTest {
     @Test
     fun emptyStateSuggestionSendsItsPrompt() {
         var sent: String? = null
+        val planSuggestion = string(R.string.chat_ui_suggestion_plan)
         setChatContent(state = ChatUiState(), onSend = { sent = it })
 
-        composeRule.onNodeWithText("Plan my day").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(planSuggestion).assertIsDisplayed().performClick()
 
-        composeRule.runOnIdle { assertEquals("Plan my day", sent) }
+        composeRule.runOnIdle { assertEquals(planSuggestion, sent) }
     }
+
+    @Test
+    fun consentDialogBlocksTheScreenUntilAccepted() {
+        var accepted = false
+        setChatContent(
+            state = ChatUiState(),
+            requiresConsent = true,
+            onAcceptConsent = { accepted = true },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.CONSENT).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.CONSENT_ACCEPT).performClick()
+
+        composeRule.runOnIdle { assertTrue(accepted) }
+    }
+
+    @Test
+    fun overflowMenuClearsConversationAfterConfirmation() {
+        var cleared = false
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages =
+                        listOf(
+                            ChatMessage(
+                                id = "assistant-1",
+                                role = MessageRole.ASSISTANT,
+                                content = "Hello",
+                            ),
+                        ),
+                ),
+            onClearConversation = { cleared = true },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.OVERFLOW).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.MENU_CLEAR).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.CLEAR_CONFIRM).performClick()
+
+        composeRule.runOnIdle { assertTrue(cleared) }
+    }
+
+    @Test
+    fun assistantMessageCanBeReportedWithAReason() {
+        var reportedReason: ContentReportReason? = null
+        var reportedNote: String? = null
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages =
+                        listOf(
+                            ChatMessage(
+                                id = "assistant-1",
+                                role = MessageRole.ASSISTANT,
+                                content = "Unsafe answer",
+                            ),
+                        ),
+                ),
+            onReportMessage = { _, reason, note ->
+                reportedReason = reason
+                reportedNote = note
+            },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.messageMenu("assistant-1")).performClick()
+        composeRule.onNodeWithText(string(R.string.chat_ui_report)).performClick()
+        composeRule.onNodeWithText(string(R.string.chat_ui_report_reason_harmful)).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.REPORT_SUBMIT).performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(ContentReportReason.HARMFUL, reportedReason)
+            assertEquals("", reportedNote)
+        }
+    }
+
+    private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
 
     private fun setChatContent(
         state: ChatUiState,
@@ -100,6 +179,10 @@ class ChatScreenTest {
         onCancel: () -> Unit = {},
         onApproveToolCall: () -> Unit = {},
         onDenyToolCall: () -> Unit = {},
+        onClearConversation: () -> Unit = {},
+        onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
+        requiresConsent: Boolean = false,
+        onAcceptConsent: () -> Unit = {},
     ) {
         composeRule.setContent {
             AgentTheme {
@@ -109,6 +192,10 @@ class ChatScreenTest {
                     onCancel = onCancel,
                     onApproveToolCall = onApproveToolCall,
                     onDenyToolCall = onDenyToolCall,
+                    onClearConversation = onClearConversation,
+                    onReportMessage = onReportMessage,
+                    requiresConsent = requiresConsent,
+                    onAcceptConsent = onAcceptConsent,
                 )
             }
         }

@@ -217,6 +217,27 @@ public class ChatController(
         )
     }
 
+    override fun clearConversation() {
+        if (mutableState.value.isToolRunning || isSettlingTools) return
+
+        job?.cancel()
+        job = null
+        toolSteps = 0
+        pendingCalls.clear()
+        mutableState.value = ChatUiState()
+
+        scope.launch {
+            conversations.clear(conversationId)
+        }
+
+        telemetry.record(
+            TelemetryEvent(
+                name = "chat.ui.clear_conversation",
+                timestampMillis = time.nowMillis(),
+            ),
+        )
+    }
+
     private fun startStreaming(events: Flow<SendMessageEvent>) {
         pendingCalls.clear()
         val assistantId = "assistant-${time.nowMillis()}-${++assistantSeq}"

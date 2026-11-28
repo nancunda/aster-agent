@@ -2,6 +2,10 @@
 
 package com.example.agent.feature.chat.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -26,14 +30,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -58,11 +70,19 @@ internal fun ChatMessageItem(
     message: ChatMessage,
     isStreaming: Boolean,
     modifier: Modifier = Modifier,
+    onReport: (ChatMessage) -> Unit = {},
 ) {
     when (message.role) {
         MessageRole.USER,
         MessageRole.ASSISTANT,
-        -> ChatBubbleMessage(message = message, isStreaming = isStreaming, modifier = modifier)
+        ->
+            ChatBubbleMessage(
+                message = message,
+                isStreaming = isStreaming,
+                onReport = onReport,
+                modifier = modifier,
+            )
+
         MessageRole.TOOL -> ToolResultMessage(message = message, modifier = modifier)
         MessageRole.SYSTEM -> SystemMessage(message = message, modifier = modifier)
     }
@@ -72,12 +92,15 @@ internal fun ChatMessageItem(
 private fun ChatBubbleMessage(
     message: ChatMessage,
     isStreaming: Boolean,
+    onReport: (ChatMessage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val isUser = message.role == MessageRole.USER
     val bubbleColor = if (isUser) colors.primaryContainer else colors.surfaceVariant
     val contentColor = if (isUser) colors.onPrimaryContainer else colors.onSurface
+    val context = LocalContext.current
+    var menuExpanded by remember { mutableStateOf(false) }
 
     Row(
         modifier =
@@ -95,7 +118,50 @@ private fun ChatBubbleMessage(
             modifier = Modifier.widthIn(max = 336.dp),
             horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
         ) {
-            MessageMeta(role = message.role, timestampMillis = message.timestampMillis, isUser = isUser)
+            MessageMeta(
+                role = message.role,
+                timestampMillis = message.timestampMillis,
+                isUser = isUser,
+                trailing = {
+                    Box {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            modifier =
+                                Modifier
+                                    .size(26.dp)
+                                    .testTag(ChatScreenTestTags.messageMenu(message.id)),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.chat_ui_more),
+                                modifier = Modifier.size(15.dp),
+                                tint = colors.outline,
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_ui_copy)) },
+                                onClick = {
+                                    copyMessage(context, message.content)
+                                    menuExpanded = false
+                                },
+                            )
+                            if (!isUser) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.chat_ui_report)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onReport(message)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
+            )
             Spacer(modifier = Modifier.size(4.dp))
             Surface(
                 modifier = Modifier.animateContentSize(),
@@ -129,6 +195,7 @@ private fun MessageMeta(
     role: MessageRole,
     timestampMillis: Long,
     isUser: Boolean,
+    trailing: @Composable () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val time = formatMessageTime(timestampMillis)
@@ -155,6 +222,7 @@ private fun MessageMeta(
                 color = colors.outline,
             )
         }
+        trailing()
     }
 }
 
@@ -424,4 +492,13 @@ private fun formatMessageTime(timestampMillis: Long): String? {
             .atZone(ZoneId.systemDefault())
             .format(messageTimeFormatter)
     }.getOrNull()
+}
+
+private fun copyMessage(
+    context: Context,
+    text: String,
+) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText("message", text))
+    Toast.makeText(context, R.string.chat_ui_copied, Toast.LENGTH_SHORT).show()
 }
