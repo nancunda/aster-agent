@@ -23,6 +23,10 @@
     <string name="chat_ui_role_system">系统</string>
 
     <string name="chat_ui_tool_result">工具结果</string>
+    <string name="chat_ui_tool_show_more">展开</string>
+    <string name="chat_ui_tool_show_less">收起</string>
+    <string name="chat_ui_tool_copy_result">复制工具结果</string>
+    <string name="chat_ui_tool_copied">已复制</string>
     <string name="chat_ui_input_hint">给 Aster Agent 发消息…</string>
     <string name="chat_ui_send">发送</string>
     <string name="chat_ui_send_message">发送消息</string>

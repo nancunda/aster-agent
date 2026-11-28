@@ -284,18 +284,20 @@ fun clear() {
 
 | 层 | 测试 | 数量 | 覆盖点 |
 |---|---|---|---|
-| Feature UI | `feature:chat:ui` 的 `ChatScreenTest` | 13 | 输入/发送、流式停止、审批卡片、工具执行中、工具风险标签、空状态建议、隐私同意、清空会话、举报、标题/返回、触控目标 |
+| Feature UI | `feature:chat:ui` 的 `ChatScreenTest` | 15 | 输入/发送、流式停止、审批卡片、工具执行中、工具风险标签、长工具结果展开/复制、空状态建议、隐私同意、清空会话、举报、标题/返回、触控目标 |
 | Feature UI | `ConversationListScreenTest` | 8 | 空状态、列表打开、删除确认、设置入口、搜索过滤/清空/空态、触控目标 |
 | Feature UI | `SettingsScreensTest` | 5 | 隐私/关于/举报历史/清空全部、版本与模型 |
 | Feature UI | `ReportsScreenTest` | 2 | 空态、举报历史列表 |
 | Feature controller | `ConversationListControllerTest` | 2 | 列表映射、删除委托 |
 | Feature controller | `ChatControllerTest` | 9 | 审批、多工具顺序、取消落盘、discard、步数上限、清空、历史/标题恢复等 |
+| Feature tools | `feature:tools:impl:test` | 36 | 8 个工具、参数/路径/命令/SSRF、Bing 解析与结果重排 |
 | Fake 契约 | `feature:chat:fake:test` | 14 | fake 状态、provider 缓存/release、列表删除 |
 | Room | `AgentDatabaseMigrationTest` | 2 | 1→2 保留消息并加工具列；1→3 保留数据并加会话元数据 |
 | Room | `RoomConversationRepositoryTest` | 9 | 顺序、隔离、工具元数据、clearAll、摘要排序、标题首条获胜、空会话过滤 |
 | App instrumentation | `MainActivityTest` | 1 | 包名 smoke |
 | App instrumentation | `AppNavigationInstrumentedTest` | 5 | 首页、Settings/Privacy/About、新建会话、删除、清空全部 |
 | App instrumentation | `AgentAppFakeTest` | 6 | 纯 fake 渲染：首页→Chat、新建/发送、Settings/Privacy/About/Reports、清空、隐私同意 |
+| App instrumentation | `RealAgentJourneyTest` | 5（默认跳过） | 搜索、文件写读、命令、拒绝审批、中文对话 |
 | App instrumentation | `RealChatInstrumentedTest` | 2（默认跳过） | 真实 API 普通流式、审批→工具→继续生成；路径从会话列表新建会话进入 |
 
 命令：

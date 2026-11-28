@@ -131,16 +131,16 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 ```powershell
 $env:ANDROID_SERIAL='<device serial>'
 
-# Compose UI（28 个）
+# Compose UI（30 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
 # Room + 迁移（11 个：2 个迁移 + 9 个仓储）
 .\gradlew.bat :adapter:storage-room:connectedDebugAndroidTest
 
-# app instrumentation（14 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 2 个真实 API；真实 API 默认跳过）
+# app instrumentation（19 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 5 个真实用户旅程 + 2 个真实 API；真实 API 默认跳过）
 .\gradlew.bat :app:connectedDebugAndroidTest
 
-# 工具单测（34 个）
+# 工具单测（36 个）
 .\gradlew.bat :feature:tools:impl:test
 
 # 只跑真实 API / 完整 tool loop

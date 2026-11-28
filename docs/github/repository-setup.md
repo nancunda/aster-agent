@@ -28,13 +28,13 @@
 
 ## 3. `main` 分支保护 / Ruleset
 
-> **当前仓库状态（2026-11-28）**：`nancunda/aster-agent` 是 **private + GitHub Free**。
-> GitHub API 对 branch protection 与 ruleset 均返回
-> `403 Upgrade to GitHub Pro or make this repository public`。
-> 因此当前用 **本地 `.githooks` + GitHub Actions CI** 作为门禁；在升级 GitHub Pro/Team
-> 或将仓库公开后，按本节启用 main ruleset。不要在未确认的情况下为了开保护而改公开。
+> **当前仓库状态（2026-11-28）**：`nancunda/aster-agent` 已改为 **public**，
+> 并已启用 classic branch protection：
+> `enforce_admins=true`、required check `verify`、strict up-to-date、required PR、
+> linear history、禁止 force push/删除、要求 conversation resolution。
+> Secret scanning + push protection 与 private vulnerability reporting 已启用。
 >
-> 启用时 required check 的实际 context 是 `verify`（workflow 名称 `CI`，job 名称 `verify`）。
+> 后续所有改动必须走分支 + PR；本文件下方的 Ruleset 配置与当前 classic protection 等价。
 
 在 **Settings → Rules → Rulesets → New branch ruleset** 创建，Target 选 `main`，
 Enforcement 设为 **Active**。建议配置：

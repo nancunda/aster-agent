@@ -82,7 +82,7 @@ BUILD SUCCESSFUL in 1m
 ## 3.1.1 工具单测与联网实机验证
 
 ```text
-:feature:tools:impl:test = 34 tests PASS
+:feature:tools:impl:test = 36 tests PASS
 LiveWebToolsTest (device, temporary) = 2 tests PASS
 ```
 
@@ -110,7 +110,21 @@ BUILD SUCCESSFUL in 44s
 - 清空全部 → 首页空状态。
 - `AgentAppFakeTest`：不启动 `MainActivity`、不访问 Room/网络，用 `:feature:chat:fake` 验证首页→Chat、新建/发送、Settings/Privacy/About/Reports、清空与同意。
 
-## 3.2.1 IME / edge-to-edge 实机检查
+## 3.2.1 真实用户 Agent 旅程（真实 LLM）
+
+`RealAgentJourneyTest`，5 tests，0 failed，0 skipped，测试耗时 54.7s；在集成分支（含新 system prompt/工具 UI）复跑同样 5/5 通过。
+
+| 场景 | 结果 | 真实结果 |
+|---|---|---|
+| 联网搜索 + Approve | PASS | Bing 返回 5 条结果；最终回复首个 URL |
+| write_file → read_file 逐个审批 | PASS | `Wrote 11 bytes` / `Read 11 of 11 bytes`，磁盘文件 `hello agent` |
+| `run_command ls -la` | PASS | `Exit code: 0`，无 Unknown tool/Tool failed |
+| Deny 审批 | PASS | TOOL 消息 `Tool call denied: Denied by user`，assistant 继续回复 |
+| 中文普通对话 | PASS | 未触发工具，中文回复非空 |
+
+搜索质量观察：Bing HTML 首条曾返回 `developersopenai.com` 仿站，而非 `openai.com`。已在结果中加入域名/token 轻量重排，并在查询含 `official` 且无精确品牌域名时追加“verify official sources”提示；生产仍建议使用搜索 API 或后端代理。
+
+## 3.2.2 IME / edge-to-edge 实机检查
 
 - `enableEdgeToEdge()` + `windowSoftInputMode=adjustNothing` + `imePadding()`。
 - 键盘弹出时 Chat 输入框保持在键盘上方（实机截图检查）。

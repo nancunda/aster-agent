@@ -46,7 +46,7 @@ User message
 | 工具 | 参数与上限 | 说明 |
 | --- | --- | --- |
 | `get_current_time` | 空对象 `{}` | 返回设备本地时间。 |
-| `search_web` | `query` 1–300 字符；`max_results` 1–8，默认 5 | 默认 `BingWebSearch` 请求 `https://www.bing.com/search?q=...&setlang=en`，使用移动 Chrome UA，解析 `li.b_algo` 的 `b_algoheader` 链接与首个 `<p>` 摘要；strip 标签、解码常见实体、跳过空标题/URL 和 `bing.com/ck/a` 跳转链接。无结果返回 error。 |
+| `search_web` | `query` 1–300 字符；`max_results` 1–8，默认 5 | 默认 `BingWebSearch` 请求 `https://www.bing.com/search?q=...&setlang=en`，使用移动 Chrome UA，解析 `li.b_algo` 的 `b_algoheader` 链接与首个 `<p>` 摘要；strip 标签、解码常见实体、跳过空标题/URL 和 `bing.com/ck/a` 跳转链接。结果按域名与查询 token 轻量重排（例如 `openai.com` 优先于 `developersopenai.com`）；query 含 `official` 且无精确品牌域名时追加“verify official sources”提示。无结果返回 error。 |
 | `fetch_url` | `url` 仅 https、≤2048 字符；`max_chars` 1000–20000，默认 6000 | 只允许 443 端口、无 userinfo、无 localhost/私有/保留地址；先解析主机并拒绝任一非公网地址。手动跟随最多 3 次重定向且逐跳复验。10s 超时、响应 ≤1 MB，HTML 转可读文本并压缩空白，输出按 `max_chars` 截断。 |
 | `list_files` | `path` 默认 `.`、≤512 字符；`recursive` 默认 false | 返回相对名称、类型、大小；最多 500 项、递归深度 16；跳过 canonical path 逃出 workspace 的条目。 |
 | `read_file` | `path` 必填、≤512 字符；`max_bytes` 1–65536，默认 16384 | UTF-8 读取，超过上限截断并标注；返回读取字节数和文件总字节数。 |

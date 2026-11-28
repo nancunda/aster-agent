@@ -262,6 +262,7 @@ class SendMessageUseCaseTest {
 
             val request = requireNotNull(captured)
             assertEquals(listOf("system", "user", "assistant", "user"), request.messages.map { it.role })
+            assertEquals(buildSystemPrompt(1_000L), request.messages.first().content)
             assertEquals("old question", request.messages[1].content)
             assertEquals("old answer", request.messages[2].content)
             assertEquals("new question", request.messages[3].content)
