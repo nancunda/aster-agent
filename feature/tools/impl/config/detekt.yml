@@ -8,6 +8,10 @@ style:
       - 'androidx.room.*'
       - 'androidx.datastore.*'
     forbiddenPatterns: ''
+  # URL octets, HTTP status classes, byte masks and port numbers are protocol data,
+  # not unexplained business constants.
+  MagicNumber:
+    active: false
   # Tool handlers translate failures into ToolResult errors and validate untrusted
   # input with explicit guard clauses, so a slightly higher budget is intentional.
   ReturnCount:
@@ -18,6 +22,11 @@ style:
     maxJumpCount: 3
 
 complexity:
+  # The registry dispatches one handler per tool; splitting it would only move
+  # the dispatch table without reducing coupling.
+  TooManyFunctions:
+    thresholdInClasses: 20
+    thresholdInFiles: 25
   # URL/command/file validation is a linear list of security checks.
   ComplexCondition:
     threshold: 8
