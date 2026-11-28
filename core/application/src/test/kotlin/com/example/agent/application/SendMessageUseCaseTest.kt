@@ -6,6 +6,7 @@ import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
+import com.example.agent.domain.ToolCallId
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
 import kotlinx.coroutines.flow.Flow
@@ -74,8 +75,138 @@ class SendMessageUseCaseTest {
             val events = useCase(SendMessageCommand(conversationId, "hi")).toList()
 
             val failed = events.filterIsInstance<SendMessageEvent.Failed>().single()
-            assertEquals("boom", failed.reason)
+            assertEquals("Something went wrong. Please try again.", failed.reason)
             assertTrue(telemetry.events.any { it.name == "chat.failed" })
+            assertTrue(telemetry.events.none { it.attributes.values.any { value -> value.contains("boom") } })
+        }
+
+    @Test
+    fun `maps provider errors to safe user messages`() =
+        runTest {
+            val useCase =
+                SendMessageUseCase(
+                    llm =
+                        object : LlmGateway {
+                            override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                flow {
+                                    throw LlmRequestException(
+                                        statusCode = 429,
+                                        errorBody = "internal quota detail",
+                                        message = "LLM request failed with HTTP 429",
+                                    )
+                                }
+                        },
+                    conversations = FakeConversationRepository(),
+                    tools = FakeToolRegistry(),
+                    telemetry = RecordingTelemetry(),
+                    ids = SequentialIdGenerator(),
+                    time = FixedTimeProvider(),
+                )
+
+            val events = useCase(SendMessageCommand(conversationId, "hi")).toList()
+
+            assertEquals(
+                "Too many requests. Please wait a moment and try again.",
+                events.filterIsInstance<SendMessageEvent.Failed>().single().reason,
+            )
+        }
+
+    @Test
+    fun `trims old history to the bounded window`() =
+        runTest {
+            val repository = FakeConversationRepository()
+            repeat(45) { index ->
+                repository.messages +=
+                    Message(
+                        id = MessageId("old-$index"),
+                        role = MessageRole.USER,
+                        content = "question $index",
+                    )
+            }
+
+            var captured: LlmRequest? = null
+            val useCase =
+                SendMessageUseCase(
+                    llm =
+                        object : LlmGateway {
+                            override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                flow {
+                                    captured = request
+                                    emit(LlmChunk("ok"))
+                                }
+                        },
+                    conversations = repository,
+                    tools = FakeToolRegistry(),
+                    telemetry = RecordingTelemetry(),
+                    ids = SequentialIdGenerator(),
+                    time = FixedTimeProvider(),
+                )
+
+            useCase(SendMessageCommand(conversationId, "new question")).toList()
+
+            val request = requireNotNull(captured)
+            assertEquals(42, request.messages.size)
+            assertEquals("question 5", request.messages[1].content)
+            assertEquals("new question", request.messages.last().content)
+        }
+
+    @Test
+    fun `trimming never starts with an orphaned tool result`() =
+        runTest {
+            val repository = FakeConversationRepository()
+            repeat(9) { index ->
+                repository.messages +=
+                    Message(MessageId("user-$index"), MessageRole.USER, "question $index")
+            }
+            repository.messages +=
+                Message(
+                    id = MessageId("assistant-tool"),
+                    role = MessageRole.ASSISTANT,
+                    content = "",
+                    toolCalls =
+                        listOf(
+                            ToolCall(
+                                id = ToolCallId("call-1"),
+                                name = "get_current_time",
+                                argumentsJson = "{}",
+                            ),
+                        ),
+                )
+            repository.messages +=
+                Message(
+                    id = MessageId("tool-1"),
+                    role = MessageRole.TOOL,
+                    content = "12:00",
+                    toolCallId = "call-1",
+                )
+            repeat(39) { index ->
+                repository.messages +=
+                    Message(MessageId("later-$index"), MessageRole.USER, "later $index")
+            }
+
+            var captured: LlmRequest? = null
+            val useCase =
+                SendMessageUseCase(
+                    llm =
+                        object : LlmGateway {
+                            override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                flow {
+                                    captured = request
+                                    emit(LlmChunk("ok"))
+                                }
+                        },
+                    conversations = repository,
+                    tools = FakeToolRegistry(),
+                    telemetry = RecordingTelemetry(),
+                    ids = SequentialIdGenerator(),
+                    time = FixedTimeProvider(),
+                )
+
+            useCase(SendMessageCommand(conversationId, "next")).toList()
+
+            val history = requireNotNull(captured).messages.drop(1).dropLast(1)
+            assertEquals("assistant", history.first().role)
+            assertEquals("tool", history[1].role)
         }
 
     @Test

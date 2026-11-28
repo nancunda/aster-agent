@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import java.io.IOException
 
 public data class SendMessageCommand(
     val conversationId: ConversationId,
@@ -68,7 +69,7 @@ public class SendMessageUseCase(
             )
         }.catch { error ->
             recordFailure(command.conversationId, error)
-            emit(SendMessageEvent.Failed(error.message ?: "unknown"))
+            emit(SendMessageEvent.Failed(error.toUserMessage()))
         }
 
     public fun continueConversation(conversationId: ConversationId): Flow<SendMessageEvent> =
@@ -82,7 +83,7 @@ public class SendMessageUseCase(
             )
         }.catch { error ->
             recordFailure(conversationId, error)
-            emit(SendMessageEvent.Failed(error.message ?: "unknown"))
+            emit(SendMessageEvent.Failed(error.toUserMessage()))
         }
 
     private fun streamResponse(
@@ -118,9 +119,25 @@ public class SendMessageUseCase(
     ): List<LlmMessage> =
         buildList {
             add(LlmMessage("system", SYSTEM_PROMPT))
-            addAll(conversation.messages.mapNotNull(Message::toLlmMessage))
+            addAll(trimHistory(conversation.messages.mapNotNull(Message::toLlmMessage)))
             currentUserMessage?.let { add(LlmMessage("user", it)) }
         }
+
+    /**
+     * Keeps the prompt within a bounded window without splitting a tool-call group.
+     *
+     * History is only cut at a message boundary. If the window would start with a `tool` result,
+     * it walks back to the assistant message that produced it so the provider never receives an
+     * orphaned tool result.
+     */
+    private fun trimHistory(history: List<LlmMessage>): List<LlmMessage> {
+        if (history.size <= MAX_HISTORY_MESSAGES) return history
+        var start = history.size - MAX_HISTORY_MESSAGES
+        while (start > 0 && history[start].role == "tool") {
+            start -= 1
+        }
+        return history.subList(start, history.size)
+    }
 
     private fun buildRequest(
         conversationId: ConversationId,
@@ -234,14 +251,34 @@ public class SendMessageUseCase(
                 name = "chat.failed",
                 timestampMillis = time.nowMillis(),
                 traceId = conversationId.value,
-                attributes = mapOf("error" to (error.message ?: "unknown")),
+                attributes =
+                    mapOf(
+                        "error.type" to error.javaClass.simpleName,
+                        "error.status" to (error as? LlmRequestException)?.statusCode?.toString().orEmpty(),
+                    ),
             ),
         )
     }
 
+    private fun Throwable.toUserMessage(): String =
+        when (this) {
+            is LlmRequestException ->
+                when (statusCode) {
+                    401, 403 -> "Authentication failed. Check the model service configuration."
+                    408 -> "The model service timed out. Please try again."
+                    429 -> "Too many requests. Please wait a moment and try again."
+                    in 500..599 -> "The model service is temporarily unavailable. Please try again."
+                    else -> "The model request failed (HTTP $statusCode). Please try again."
+                }
+
+            is IOException -> "Network error. Check your connection and try again."
+            else -> "Something went wrong. Please try again."
+        }
+
     private companion object {
         private const val SYSTEM_PROMPT =
-            "You are a concise Android AI agent. Use tools when they are needed."
+            "You are a concise AI agent running on Android. Use tools when they are needed."
+        private const val MAX_HISTORY_MESSAGES = 40
     }
 }
 

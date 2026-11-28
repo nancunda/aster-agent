@@ -43,6 +43,9 @@ public class ChatController(
 
     private var job: Job? = null
     private var toolSteps: Int = 0
+    private var assistantSeq: Int = 0
+    private var isSettlingTools: Boolean = false
+    private val pendingCalls: ArrayDeque<PendingToolCall> = ArrayDeque()
 
     init {
         scope.launch {
@@ -61,25 +64,33 @@ public class ChatController(
             }
         }
 
-        val assistantToolCall =
-            conversation.messages.lastOrNull {
-                it.role == MessageRole.ASSISTANT && it.toolCalls.isNotEmpty()
-            } ?: return
+        val resolvedCallIds =
+            conversation.messages
+                .filter { it.role == MessageRole.TOOL }
+                .mapNotNull(Message::toolCallId)
+                .toSet()
+        val unresolvedCalls =
+            conversation.messages
+                .filter { it.role == MessageRole.ASSISTANT }
+                .flatMap(Message::toolCalls)
+                .filter { call -> call.id.value !in resolvedCallIds }
 
-        val unresolved =
-            assistantToolCall.toolCalls.firstOrNull { call ->
-                conversation.messages.none { message ->
-                    message.role == MessageRole.TOOL && message.toolCallId == call.id.value
-                }
-            } ?: return
-
-        val result = executeTool.deny(conversationId, unresolved, "Interrupted before approval")
-        appendToolMessage(result, showError = false)
-        mutableState.update { it.copy(error = "Previous tool call was interrupted") }
+        unresolvedCalls.forEach { call ->
+            val result = executeTool.deny(conversationId, call, "Interrupted before approval")
+            appendToolMessage(result, showError = false)
+        }
+        if (unresolvedCalls.isNotEmpty()) {
+            mutableState.update { it.copy(error = "A previous tool call was interrupted") }
+        }
     }
 
     override fun send(text: String) {
-        if (text.isBlank() || job?.isActive == true || mutableState.value.pendingToolCall != null) {
+        if (text.isBlank() ||
+            job?.isActive == true ||
+            mutableState.value.pendingToolCall != null ||
+            pendingCalls.isNotEmpty() ||
+            isSettlingTools
+        ) {
             return
         }
 
@@ -113,78 +124,91 @@ public class ChatController(
     }
 
     override fun approveToolCall() {
-        val pending = mutableState.value.pendingToolCall ?: return
-        if (mutableState.value.isToolRunning) return
-
-        val call =
-            ToolCall(
-                id = ToolCallId(pending.id),
-                name = pending.name,
-                argumentsJson = pending.argumentsJson,
-            )
-
-        mutableState.update { it.copy(pendingToolCall = null, isToolRunning = true, error = null) }
-
-        job =
-            scope.launch {
-                try {
-                    val result = executeTool.execute(conversationId, call)
-                    appendToolMessage(result)
-                    mutableState.update { it.copy(isToolRunning = false) }
-                    startStreaming(sendMessage.continueConversation(conversationId))
-                } catch (error: Exception) {
-                    mutableState.update {
-                        it.copy(
-                            isToolRunning = false,
-                            error = error.message ?: "Tool execution failed",
-                        )
-                    }
-                }
-            }
+        resolvePendingTool(approve = true)
     }
 
     override fun denyToolCall() {
+        resolvePendingTool(approve = false)
+    }
+
+    private fun resolvePendingTool(approve: Boolean) {
         val pending = mutableState.value.pendingToolCall ?: return
         if (mutableState.value.isToolRunning) return
-
-        val call =
-            ToolCall(
-                id = ToolCallId(pending.id),
-                name = pending.name,
-                argumentsJson = pending.argumentsJson,
-            )
 
         mutableState.update { it.copy(pendingToolCall = null, isToolRunning = true, error = null) }
 
         job =
             scope.launch {
                 try {
-                    val result = executeTool.deny(conversationId, call)
-                    appendToolMessage(result, showError = false)
-                    mutableState.update { it.copy(isToolRunning = false) }
-                    startStreaming(sendMessage.continueConversation(conversationId))
+                    val call = pending.toToolCall()
+                    val result =
+                        if (approve) {
+                            executeTool.execute(conversationId, call)
+                        } else {
+                            executeTool.deny(conversationId, call)
+                        }
+                    appendToolMessage(result, showError = approve)
+                    onToolResolved()
                 } catch (error: Exception) {
                     mutableState.update {
                         it.copy(
                             isToolRunning = false,
-                            error = error.message ?: "Tool denial failed",
+                            pendingToolCall = pending,
+                            error = "Tool execution failed: ${error.javaClass.simpleName}",
                         )
                     }
                 }
             }
     }
 
+    private suspend fun onToolResolved() {
+        pendingCalls.removeFirstOrNull()
+        val next = pendingCalls.firstOrNull()
+        if (next != null) {
+            mutableState.update { it.copy(isToolRunning = false, pendingToolCall = next) }
+        } else {
+            mutableState.update { it.copy(isToolRunning = false, pendingToolCall = null) }
+            startStreaming(sendMessage.continueConversation(conversationId))
+        }
+    }
+
     override fun cancel() {
+        if (mutableState.value.isToolRunning) return
+
         job?.cancel()
         job = null
         toolSteps = 0
+
+        val abandoned = pendingCalls.toList()
+        pendingCalls.clear()
         mutableState.update {
             it.copy(
                 isStreaming = false,
-                isToolRunning = false,
                 pendingToolCall = null,
+                isToolRunning = abandoned.isNotEmpty(),
             )
         }
+
+        if (abandoned.isNotEmpty()) {
+            isSettlingTools = true
+            scope.launch {
+                try {
+                    abandoned.forEach { pending ->
+                        val result =
+                            executeTool.deny(
+                                conversationId,
+                                pending.toToolCall(),
+                                "Cancelled by user",
+                            )
+                        appendToolMessage(result, showError = false)
+                    }
+                } finally {
+                    isSettlingTools = false
+                    mutableState.update { it.copy(isToolRunning = false) }
+                }
+            }
+        }
+
         telemetry.record(
             TelemetryEvent(
                 name = "chat.ui.cancel",
@@ -194,6 +218,8 @@ public class ChatController(
     }
 
     private fun startStreaming(events: Flow<SendMessageEvent>) {
+        pendingCalls.clear()
+        val assistantId = "assistant-${time.nowMillis()}-${++assistantSeq}"
         mutableState.update { it.copy(isStreaming = true, error = null) }
 
         job =
@@ -205,7 +231,7 @@ public class ChatController(
                             assistant += event.text
                             mutableState.update { current ->
                                 current.copy(
-                                    messages = current.messages.upsertAssistant(assistant),
+                                    messages = current.messages.upsertAssistant(assistantId, assistant),
                                 )
                             }
                         }
@@ -218,33 +244,40 @@ public class ChatController(
                                         if (assistant.isBlank()) {
                                             current.messages
                                         } else {
-                                            current.messages.upsertAssistant(assistant)
+                                            current.messages.upsertAssistant(assistantId, assistant)
                                         },
                                     isStreaming = false,
-                                    pendingToolCall =
-                                        if (toolSteps > MAX_TOOL_STEPS) {
-                                            null
-                                        } else {
-                                            PendingToolCall(
-                                                id = event.call.id.value,
-                                                name = event.call.name,
-                                                argumentsJson = event.call.argumentsJson,
-                                            )
-                                        },
-                                    error =
-                                        if (toolSteps > MAX_TOOL_STEPS) {
-                                            "Tool step limit reached ($MAX_TOOL_STEPS)"
-                                        } else {
-                                            current.error
-                                        },
                                 )
+                            }
+
+                            val pending =
+                                PendingToolCall(
+                                    id = event.call.id.value,
+                                    name = event.call.name,
+                                    argumentsJson = event.call.argumentsJson,
+                                )
+
+                            if (toolSteps > MAX_TOOL_STEPS) {
+                                val result =
+                                    executeTool.deny(
+                                        conversationId,
+                                        pending.toToolCall(),
+                                        "Tool step limit reached",
+                                    )
+                                appendToolMessage(result, showError = false)
+                                mutableState.update {
+                                    it.copy(error = "Tool step limit reached ($MAX_TOOL_STEPS)")
+                                }
+                            } else {
+                                pendingCalls.addLast(pending)
+                                mutableState.update { it.copy(pendingToolCall = pendingCalls.first()) }
                             }
                         }
 
                         is SendMessageEvent.Completed -> {
                             mutableState.update { current ->
                                 current.copy(
-                                    messages = current.messages.upsertAssistant(event.message.content),
+                                    messages = current.messages.upsertAssistant(assistantId, event.message.content),
                                     isStreaming = false,
                                 )
                             }
@@ -270,7 +303,7 @@ public class ChatController(
                 messages =
                     current.messages +
                         ChatMessage(
-                            id = "tool-$timestamp",
+                            id = "tool-${result.callId}",
                             role = MessageRole.TOOL,
                             content = result.content,
                             timestampMillis = timestamp,
@@ -280,11 +313,14 @@ public class ChatController(
         }
     }
 
-    private fun List<ChatMessage>.upsertAssistant(content: String): List<ChatMessage> {
-        val index = indexOfFirst { it.id == ASSISTANT_ID }
+    private fun List<ChatMessage>.upsertAssistant(
+        id: String,
+        content: String,
+    ): List<ChatMessage> {
+        val index = indexOfFirst { it.id == id }
         val message =
             ChatMessage(
-                id = ASSISTANT_ID,
+                id = id,
                 role = MessageRole.ASSISTANT,
                 content = content,
                 timestampMillis = time.nowMillis(),
@@ -297,10 +333,16 @@ public class ChatController(
     }
 
     private companion object {
-        private const val ASSISTANT_ID = "assistant-streaming"
         private const val MAX_TOOL_STEPS = 4
     }
 }
+
+private fun PendingToolCall.toToolCall(): ToolCall =
+    ToolCall(
+        id = ToolCallId(id),
+        name = name,
+        argumentsJson = argumentsJson,
+    )
 
 private fun Message.toChatMessage(): ChatMessage? =
     when (role) {

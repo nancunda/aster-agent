@@ -28,7 +28,15 @@ public class ExecuteToolUseCase(
             ),
         )
 
-        val result = tools.execute(call)
+        val result =
+            runCatching { tools.execute(call) }
+                .getOrElse { error ->
+                    ToolResult(
+                        callId = call.id.value,
+                        content = "Tool execution failed: ${error.javaClass.simpleName}",
+                        isError = true,
+                    )
+                }
         appendResult(conversationId, call, result)
 
         telemetry.record(

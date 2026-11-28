@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
                     OkHttpClient
                         .Builder()
                         .connectTimeout(30, TimeUnit.SECONDS)
-                        .readTimeout(0, TimeUnit.MILLISECONDS)
+                        .readTimeout(60, TimeUnit.SECONDS)
+                        .callTimeout(5, TimeUnit.MINUTES)
                         .build(),
             )
         }
