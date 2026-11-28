@@ -3,7 +3,6 @@
 package com.example.agent.feature.chat.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,19 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,7 +67,7 @@ internal fun ChatEmptyState(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(188.dp),
+                        .height(140.dp),
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
@@ -201,144 +190,10 @@ private fun SuggestionChip(
 
 @Composable
 private fun AgentIllustration(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val description = stringResource(R.string.chat_ui_empty_illustration)
     Box(
-        modifier =
-            modifier.semantics {
-                contentDescription = description
-            },
+        modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val orbitRadius = minOf(size.width, size.height) * 0.44f
-            val glowRadius = orbitRadius * 1.55f
-
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(colors.primary.copy(alpha = 0.22f), colors.primary.copy(alpha = 0f)),
-                        center = center,
-                        radius = glowRadius,
-                    ),
-                radius = glowRadius,
-                center = center,
-            )
-
-            drawCircle(
-                color = colors.outlineVariant.copy(alpha = 0.75f),
-                radius = orbitRadius,
-                center = center,
-                style =
-                    Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 9.dp.toPx())),
-                    ),
-            )
-
-            drawSparkle(
-                center = Offset(center.x + orbitRadius * 0.92f, center.y - orbitRadius * 0.45f),
-                radius = 5.dp.toPx(),
-                color = colors.secondary,
-            )
-            drawSparkle(
-                center = Offset(center.x - orbitRadius * 0.85f, center.y + orbitRadius * 0.52f),
-                radius = 3.5.dp.toPx(),
-                color = colors.tertiary,
-            )
-            drawCircle(
-                color = colors.primary.copy(alpha = 0.55f),
-                radius = 2.5.dp.toPx(),
-                center = Offset(center.x + orbitRadius * 0.18f, center.y - orbitRadius * 0.98f),
-            )
-
-            drawMessageBubble(
-                topLeft = Offset(size.width * 0.04f, size.height * 0.18f),
-                bubbleSize = Size(76.dp.toPx(), 38.dp.toPx()),
-                fill = colors.surface,
-                border = colors.outlineVariant.copy(alpha = 0.8f),
-                line = colors.secondary,
-            )
-            drawMessageBubble(
-                topLeft = Offset(size.width - 76.dp.toPx() - size.width * 0.04f, size.height * 0.66f),
-                bubbleSize = Size(76.dp.toPx(), 38.dp.toPx()),
-                fill = colors.surface,
-                border = colors.outlineVariant.copy(alpha = 0.8f),
-                line = colors.primary,
-            )
-        }
-
-        Surface(
-            shape = CircleShape,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
-            shadowElevation = 10.dp,
-        ) {
-            AgentAvatar(
-                modifier = Modifier.padding(10.dp),
-                size = 76.dp,
-            )
-        }
+        AgentAvatar(size = 96.dp)
     }
-}
-
-private fun DrawScope.drawMessageBubble(
-    topLeft: Offset,
-    bubbleSize: Size,
-    fill: Color,
-    border: Color,
-    line: Color,
-) {
-    val corner = CornerRadius(13.dp.toPx())
-    drawRoundRect(
-        color = fill,
-        topLeft = topLeft,
-        size = bubbleSize,
-        cornerRadius = corner,
-    )
-    drawRoundRect(
-        color = border,
-        topLeft = topLeft,
-        size = bubbleSize,
-        cornerRadius = corner,
-        style = Stroke(width = 1.dp.toPx()),
-    )
-    val inset = 11.dp.toPx()
-    val lineWidth = bubbleSize.width * 0.56f
-    drawLine(
-        color = line,
-        start = Offset(topLeft.x + inset, topLeft.y + bubbleSize.height * 0.38f),
-        end = Offset(topLeft.x + inset + lineWidth, topLeft.y + bubbleSize.height * 0.38f),
-        strokeWidth = 3.dp.toPx(),
-        cap = StrokeCap.Round,
-    )
-    drawLine(
-        color = line.copy(alpha = 0.55f),
-        start = Offset(topLeft.x + inset, topLeft.y + bubbleSize.height * 0.64f),
-        end = Offset(topLeft.x + inset + lineWidth * 0.62f, topLeft.y + bubbleSize.height * 0.64f),
-        strokeWidth = 3.dp.toPx(),
-        cap = StrokeCap.Round,
-    )
-}
-
-private fun DrawScope.drawSparkle(
-    center: Offset,
-    radius: Float,
-    color: Color,
-) {
-    drawLine(
-        color = color,
-        start = Offset(center.x - radius, center.y),
-        end = Offset(center.x + radius, center.y),
-        strokeWidth = 1.5.dp.toPx(),
-        cap = StrokeCap.Round,
-    )
-    drawLine(
-        color = color,
-        start = Offset(center.x, center.y - radius),
-        end = Offset(center.x, center.y + radius),
-        strokeWidth = 1.5.dp.toPx(),
-        cap = StrokeCap.Round,
-    )
 }

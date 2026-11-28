@@ -35,14 +35,14 @@ val appVersionCode =
     providers.gradleProperty("versionCode").orNull?.let { value ->
         value.toIntOrNull()?.takeIf { it > 0 }
             ?: throw GradleException("versionCode must be a positive integer, got '$value'")
-    } ?: 1
+    } ?: 2
 
 val appVersionName =
     providers
         .gradleProperty("versionName")
         .orNull
         ?.takeIf(String::isNotBlank)
-        ?: "0.1.0"
+        ?: "0.1.1"
 
 // ---------------------------------------------------------------------------
 // Release signing is opt-in. keystore.properties stays outside version control;

@@ -13,7 +13,6 @@
 
     <string name="chat_ui_empty_title">Hi, I’m Aster Agent</string>
     <string name="chat_ui_empty_body">Ask a question, run a tool, or plan your day. I’ll take it from there.</string>
-    <string name="chat_ui_empty_illustration">Friendly robot assistant illustration</string>
     <string name="chat_ui_suggestion_time">What time is it?</string>
     <string name="chat_ui_suggestion_summarize">Summarize a note</string>
     <string name="chat_ui_suggestion_plan">Plan my day</string>

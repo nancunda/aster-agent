@@ -4,14 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Six-spoke asterisk: a neutral, non-Google mark for the working brand. -->
     <path
-        android:pathData="M54,28 L54,80 M31.5,41 L76.5,67 M31.5,67 L76.5,41"
-        android:strokeColor="#F4EFE4"
-        android:strokeWidth="7.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:fillColor="#2A2A2E"
+        android:pathData="M54,21 A33,33 0 1 0,54,87 A33,33 0 1 0,54,21 Z" />
     <path
-        android:fillColor="#79E0C3"
-        android:pathData="M54,48.2 A5.8,5.8 0,1 0,54,59.8 A5.8,5.8 0,1 0,54,48.2 Z" />
+        android:fillColor="#F7F3E8"
+        android:pathData="M54,29.53 C56.11,46.41 61.56,51.87 78.47,54 C61.56,56.13 56.11,61.59 54,78.47 C51.89,61.59 46.44,56.13 29.53,54 C46.44,51.87 51.89,46.41 54,29.53 Z" />
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M54,49 A5,5 0 1 0,54,59 A5,5 0 1 0,54,49 Z" />
 </vector>

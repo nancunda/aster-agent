@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Aster Agent - Graphite / Rose</title>
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="510" height="510" rx="111" fill="none" stroke="#E4E5EA" stroke-width="2"/>
+  <circle cx="256" cy="256" r="170" fill="#2A2A2E"/>
+  <path d="M256 140 C266 220 292 246 372 256 C292 266 266 292 256 372 C246 292 220 266 140 256 C220 246 246 220 256 140 Z" fill="#F7F3E8"/>
+  <circle cx="256" cy="256" r="24" fill="#F43F5E"/>
+</svg>

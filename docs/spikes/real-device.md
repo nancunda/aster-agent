@@ -170,6 +170,14 @@ adb install + cold launch: PASS, no crash
 
 v0.1.0 采用 BYOK：首次启动在 **Settings → Model service** 填写 HTTPS endpoint、model、API Key。公开 APK/AAB 不含 Key；用户 Key 使用 Android Keystore AES/GCM 保存在本机。BYOK 的往返、清除、损坏密文与 UI 校验已由 instrumentation 覆盖；由于测试机 MIUI 禁止 ADB 注入输入事件，release 包的 Key 输入未做脚本化自动填表，release 启动/安装/签名/密钥扫描已实测。
 
+## 3.3.1 v0.1.1 极简品牌
+
+- Agent 头像、自适应启动图标与 monochrome 图标统一为 **Spark Cut**：白底、石墨盘、奶油四角星、玫红中心点。
+- 首屏插画去掉轨道/机器人/浮动气泡，只保留 mark。
+- README 重写为面向关注者的安装/配置/构建入口，截图保存在 `docs/assets/`。
+- 工具链锁定：Gradle wrapper SHA-256、AGP/Kotlin/Compose BOM 版本、CI runner 与 Action commit SHA；见 `docs/reproducible-builds.md`。
+- Compose UI 43/43、app instrumentation 26/26 通过；v0.1.1 签名 APK 已安装/冷启动。
+
 ## 4. 已知限制
 
 - MIUI 的 `adb shell input` 被 `INJECT_EVENTS` 权限拦截；实机自动化必须用 instrumentation/Compose Test。

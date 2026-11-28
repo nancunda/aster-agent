@@ -25,7 +25,7 @@
 ## 1. 版本与构建
 
 - [ ] `versionCode` 单调递增；`versionName` 与商店发布说明一致。
-- [x] v0.1.0 默认值：`versionCode=1`、`versionName=0.1.0`。
+- [x] v0.1.1 默认值：`versionCode=2`、`versionName=0.1.1`。
 - [ ] 本次发布使用 Gradle property 覆盖，例如：
 
 ```bash

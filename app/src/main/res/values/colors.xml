@@ -2,5 +2,5 @@
 <resources>
     <color name="app_surface">#FAF9FE</color>
     <color name="app_surface_night">#121318</color>
-    <color name="ic_launcher_background">#101936</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

@@ -7,6 +7,19 @@ and this project intends to follow [Semantic Versioning](https://semver.org/).
 Before `1.0.0`, minor versions may include breaking changes and patch versions
 may include smaller behavior changes.
 
+## [0.1.1] - 2026-11-28
+
+### Changed
+
+- Replaced the orbital avatar artwork with the flat Spark Cut mark
+  (graphite disc, cream spark, rose dot).
+- Replaced the adaptive app icon and monochrome icon with the same minimal mark.
+- Simplified the first-run illustration; no orbit, sparkles or floating bubbles.
+- Rewrote the README for users and contributors, with real screenshots and a
+  concise install/BYOK guide.
+- Pinned the Gradle wrapper checksum, CI runner and GitHub Action commits; added
+  reproducible-build documentation.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
