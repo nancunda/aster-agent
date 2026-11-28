@@ -19,10 +19,27 @@ may include smaller behavior changes.
 - Versioned Git hooks for secret/file checks, Conventional Commits, and
   pre-push Gradle gates, plus PowerShell and shell installers.
 - EditorConfig and expanded Git attributes for consistent line endings.
+- Tool suite: `search_web` (Bing HTML), `fetch_url` (HTTPS/SSRF guard),
+  sandboxed `list_files`/`read_file`/`write_file`/`edit_file`, and
+  allow-listed `run_command` with timeout/output limits.
+- Tool risk labels in the approval card (network, workspace read/write,
+  command execution).
+- Redrawn Agent avatar with orbit, visor, highlights, and size-aware detail.
+- 34 tool unit tests and live device verification for Bing search and URL fetch.
 
 ### Changed
 
 - README now links CI, license, contribution, security, and hook setup.
+- UI: conversation search, 48dp touch targets, adaptive 720/840dp content
+  width, edge-to-edge system bars, IME-safe chat composer, TalkBack live
+  regions, and stronger small-text contrast.
+
+### Fixed
+
+- Reports page no longer renders a black lower half inside `AnimatedContent`.
+- Chat composer no longer disappears behind the soft keyboard after search.
+- Empty legacy conversations are filtered from the hub.
+- Recent conversation timestamps show "Just now" instead of "0 minutes ago".
 
 ## [0.1.0] - Unreleased
 

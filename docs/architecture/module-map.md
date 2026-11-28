@@ -18,7 +18,7 @@
 :feature:chat:fake           Kotlin JVM，上层 fakes（ChatFeature/Provider/ConversationListFeature）
 :feature:chat:ui             Android library，Chat/ConversationList/Settings/Privacy/About/Reports Compose 屏幕
 :feature:tools:api           Kotlin JVM，ToolRegistry
-:feature:tools:impl          Android library，DefaultToolRegistry（get_current_time）
+:feature:tools:impl          Android library，DefaultToolRegistry + 8 个工具（time/search/fetch/list/read/write/edit/command）
 :adapter:llm-fake            Kotlin JVM，FakeLlmGateway
 :adapter:llm-http            Kotlin JVM，OpenAI-compatible HTTP/SSE
 :adapter:storage-memory      Kotlin JVM，内存会话存储
@@ -136,6 +136,6 @@ MainActivity（唯一组合根）
 - 删除会话时 `ChatFeatureProvider.release` 先调用 `ChatFeature.discard()` 停止后台 job 并清空缓存，再删除 Room 数据；清空全部时先 discard 所有缓存再 `clearAll()`。
 - 会话列表无搜索、分页、手动重命名；标题取首条用户消息前 60 字符，预览取最近一条可见消息前 96 字符。
 - LLM 请求包含 system/history/tools，历史按最近 40 条消息裁剪；文本只解析 `delta.content`，忽略 `reasoning_content`。
-- `feature:tools:api` 仍是旧骨架，当前 App 使用 `core:application.ToolRegistryPort` + `feature:tools:impl.DefaultToolRegistry`。
-- 工具执行无超时/幂等键；参数只做 JSON 对象形状校验。
-- 无 Telemetry/评测实现。
+- `feature:tools:impl` 已从 `get_current_time` 扩展为 8 个工具；`feature:tools:api` 仍是旧骨架。
+- 工具参数统一校验 JSON 对象、字段白名单、类型和上限；文件/URL/命令另有路径、SSRF 和命令 allowlist。
+- 联网搜索默认 Bing HTML，生产建议替换为搜索 API 或后端代理。

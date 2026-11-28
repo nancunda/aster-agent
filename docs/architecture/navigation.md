@@ -284,7 +284,7 @@ fun clear() {
 
 | 层 | 测试 | 数量 | 覆盖点 |
 |---|---|---|---|
-| Feature UI | `feature:chat:ui` 的 `ChatScreenTest` | 12 | 输入/发送、流式停止、审批卡片、工具执行中、空状态建议、隐私同意、清空会话、举报、标题/返回、触控目标 |
+| Feature UI | `feature:chat:ui` 的 `ChatScreenTest` | 13 | 输入/发送、流式停止、审批卡片、工具执行中、工具风险标签、空状态建议、隐私同意、清空会话、举报、标题/返回、触控目标 |
 | Feature UI | `ConversationListScreenTest` | 8 | 空状态、列表打开、删除确认、设置入口、搜索过滤/清空/空态、触控目标 |
 | Feature UI | `SettingsScreensTest` | 5 | 隐私/关于/举报历史/清空全部、版本与模型 |
 | Feature UI | `ReportsScreenTest` | 2 | 空态、举报历史列表 |
