@@ -1,0 +1,27 @@
+style:
+  ForbiddenImport:
+    active: true
+    imports:
+      - 'android.*'
+      - 'androidx.*'
+      - 'retrofit2.*'
+      - 'androidx.room.*'
+      - 'androidx.datastore.*'
+    forbiddenPatterns: ''
+  # Tool handlers translate failures into ToolResult errors and validate untrusted
+  # input with explicit guard clauses, so a slightly higher budget is intentional.
+  ReturnCount:
+    max: 8
+  ThrowsCount:
+    max: 30
+  LoopWithTooManyJumpStatements:
+    maxJumpCount: 3
+
+complexity:
+  # URL/command/file validation is a linear list of security checks.
+  ComplexCondition:
+    threshold: 8
+  CyclomaticComplexMethod:
+    threshold: 35
+  NestedBlockDepth:
+    threshold: 6

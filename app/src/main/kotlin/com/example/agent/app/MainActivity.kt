@@ -25,6 +25,7 @@ import com.example.agent.feature.tools.impl.DefaultToolRegistry
 import com.example.agent.observability.noop.NoopTelemetry
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
@@ -43,7 +44,11 @@ class MainActivity : ComponentActivity() {
         RoomConversationRepository(database.conversationDao())
     }
 
-    private val tools = DefaultToolRegistry()
+    private val tools by lazy {
+        val workspace = File(applicationContext.filesDir, "agent-workspace")
+        workspace.mkdirs()
+        DefaultToolRegistry(workspace)
+    }
     private val ids = UuidIdGenerator()
 
     private val llm: LlmGateway by lazy {
