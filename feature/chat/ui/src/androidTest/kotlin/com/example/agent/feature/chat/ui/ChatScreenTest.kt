@@ -334,6 +334,31 @@ class ChatScreenTest {
         composeRule.onNodeWithTag(ChatScreenTestTags.TOOL_COPY).assertExists()
     }
 
+    @Test
+    fun assistantMarkdownIsRenderedWithoutFormattingMarkers() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages =
+                        listOf(
+                            ChatMessage(
+                                id = "assistant-markdown",
+                                role = MessageRole.ASSISTANT,
+                                content =
+                                    "**Bold** and `code`\n\n" +
+                                        "- first item\n" +
+                                        "- second item",
+                            ),
+                        ),
+                ),
+        )
+
+        composeRule.onNodeWithText("Bold", substring = true).assertExists()
+        composeRule.onNodeWithText("code", substring = true).assertExists()
+        composeRule.onNodeWithText("• first item", substring = true).assertExists()
+        composeRule.onNodeWithText("**", substring = true).assertDoesNotExist()
+    }
+
     private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
 
     private fun longToolResultMessage(): ChatMessage =

@@ -166,10 +166,14 @@ class AppNavigationInstrumentedTest {
 
     /**
      * The app and this test use separate Room connections, so a write from the test does not
-     * invalidate the list flow owned by the running activity. Recreating the activity makes the
-     * list re-read the database and observe the seeded rows.
+     * invalidate the list flow owned by the running activity. ViewModel retention deliberately
+     * keeps that flow alive across activity recreation, so clear the store first to simulate a
+     * process-level reload and make the new activity re-read the seeded rows.
      */
     private fun reloadActivityForSeededData() {
+        composeRule.activity.runOnUiThread {
+            composeRule.activity.viewModelStore.clear()
+        }
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
         waitForTag(ChatScreenTestTags.HOME_NEW)

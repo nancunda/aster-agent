@@ -74,6 +74,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -139,6 +141,18 @@ public fun ChatScreen(
 
     val isBusy = state.isStreaming || state.isToolRunning || state.pendingToolCall != null
     val canSend = input.isNotBlank() && !isBusy
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    // Once the agent starts working, the composer is disabled. Hide the IME so approvals and
+    // streamed answers get the full screen instead of competing with the keyboard.
+    LaunchedEffect(state.isStreaming, state.pendingToolCall?.id, state.isToolRunning) {
+        if (state.isStreaming || state.pendingToolCall != null || state.isToolRunning) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+
     val sendInput = {
         val text = input.trim()
         if (text.isNotEmpty() && !isBusy) {
@@ -169,7 +183,7 @@ public fun ChatScreen(
     }
 
     val canScrollForward by remember { derivedStateOf { listState.canScrollForward } }
-    val showScrollToBottom = state.messages.isNotEmpty() && canScrollForward
+    val showScrollToBottom = state.messages.isNotEmpty() && canScrollForward && !isBusy
     val error = state.error
 
     Surface(

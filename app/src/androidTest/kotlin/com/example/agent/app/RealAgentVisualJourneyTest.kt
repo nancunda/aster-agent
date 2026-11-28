@@ -83,11 +83,15 @@ class RealAgentVisualJourneyTest {
         capture("02-empty-chat")
 
         val prompt =
-            "Research task. Use search_web to find the latest stable Kotlin version " +
-                "(query: 'Kotlin latest stable version'). Then use write_file to save a note to " +
-                "notes/kotlin-version.txt containing the version and the source URL. Then use " +
-                "read_file to read notes/kotlin-version.txt back. Finally report exactly what you " +
-                "saved. You must call the tools; do not answer from memory."
+            "Research task with four required steps. " +
+                "Step 1: call search_web with query 'Kotlin latest stable version'. " +
+                "Step 2: call fetch_url on the official Kotlin page https://kotlinlang.org/ to " +
+                "confirm the version. " +
+                "Step 3: call write_file to save notes/kotlin-version.txt with the version and " +
+                "the source URL. " +
+                "Step 4: you MUST call read_file on notes/kotlin-version.txt and quote its exact " +
+                "output in your final answer. Do not finish until read_file has returned the file " +
+                "content. You must call all four tools; do not answer from memory."
         composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput(prompt)
         capture("03-prompt-ready")
         composeRule.onNodeWithTag(ChatScreenTestTags.SEND).performClick()
@@ -122,7 +126,7 @@ class RealAgentVisualJourneyTest {
             approvals++
         }
         waitUntilIdle()
-        Thread.sleep(800)
+        capture("09-final-answer")
 
         composeRule.onNodeWithTag(ChatScreenTestTags.ERROR).assertDoesNotExist()
         val conversation = latestConversation()
@@ -144,8 +148,6 @@ class RealAgentVisualJourneyTest {
         assertTrue("Expected at least 2 tool approvals, got: $approvedTools", approvedTools.size >= 2)
         assertTrue("Expected a read_file approval, got: $approvedTools", approvedTools.contains("read_file"))
         assertAssistantReply(conversation)
-
-        capture("09-final-answer")
 
         // Prove the long tool result is readable as a user, not just present in Room.
         composeRule.onAllNodesWithTag(ChatScreenTestTags.TOOL_EXPAND).fetchSemanticsNodes().firstOrNull()?.let {
@@ -204,6 +206,9 @@ class RealAgentVisualJourneyTest {
         }
         if (hasTag(ChatScreenTestTags.CONSENT_ACCEPT)) {
             composeRule.onNodeWithTag(ChatScreenTestTags.CONSENT_ACCEPT).performClick()
+            composeRule.waitUntil(timeoutMillis = FIRST_STEP_TIMEOUT_MILLIS) {
+                !hasTag(ChatScreenTestTags.CONSENT_ACCEPT)
+            }
         }
         waitForTag(ChatScreenTestTags.HOME_NEW)
     }
@@ -211,6 +216,8 @@ class RealAgentVisualJourneyTest {
     private fun hasTag(tag: String): Boolean = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
     private fun capture(name: String) {
+        // Screenshots can lag one frame behind Compose state; let IME/dialog animations settle.
+        Thread.sleep(CAPTURE_SETTLE_MILLIS)
         val bitmap =
             InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
                 ?: throw IOException("UiAutomation returned no screenshot for $name")
@@ -236,7 +243,7 @@ class RealAgentVisualJourneyTest {
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_DOWNLOADS}/aster-evidence",
+                    "${Environment.DIRECTORY_PICTURES}/aster-evidence",
                 )
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -362,6 +369,7 @@ class RealAgentVisualJourneyTest {
         private const val LOG_TAG = "RealAgentVisual"
         private const val WAIT_TIMEOUT_MILLIS = 120_000L
         private const val FIRST_STEP_TIMEOUT_MILLIS = 20_000L
+        private const val CAPTURE_SETTLE_MILLIS = 450L
         private const val MAX_TOOL_STEPS = 4
         private const val ROLE_ASSISTANT = "ASSISTANT"
         private const val ROLE_TOOL = "TOOL"

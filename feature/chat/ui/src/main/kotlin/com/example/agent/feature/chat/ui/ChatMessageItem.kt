@@ -183,8 +183,14 @@ private fun ChatBubbleMessage(
             ) {
                 if (isStreaming) {
                     StreamingMessageBody(content = message.content)
-                } else {
+                } else if (isUser) {
                     Text(
+                        text = message.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                } else {
+                    MarkdownText(
                         text = message.content,
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),

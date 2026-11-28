@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.agent.adapter.storage.room.AgentDatabase
@@ -21,6 +22,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -202,6 +204,35 @@ class RealAgentJourneyTest {
         assertTrue("Expected a Chinese assistant reply, got: $assistant", CHINESE.containsMatchIn(assistant))
     }
 
+    @Test
+    fun keepsStreamingAcrossActivityRecreation() {
+        startNewConversation()
+        sendPrompt(
+            "Write a detailed 800-word explanation of how photosynthesis works. " +
+                "Do not use any tools.",
+        )
+        waitForPersistedConversation()
+        val conversationId = latestConversation().conversation.id
+        val viewModel =
+            ViewModelProvider(composeRule.activity)[AgentViewModel::class.java]
+        val feature = viewModel.chatFeatures.get(conversationId)
+        composeRule.waitUntil(timeoutMillis = 30_000) {
+            feature.state.value.isStreaming
+        }
+
+        composeRule.activityRule.scenario.recreate()
+
+        waitForTerminalReplyWithoutTools()
+        waitUntilIdle()
+        assertEquals(
+            "ViewModel should survive recreation and keep the same controller",
+            viewModel,
+            ViewModelProvider(composeRule.activity)[AgentViewModel::class.java],
+        )
+        assertNull("Streaming should finish without an error", feature.state.value.error)
+        assertAssistantReply(latestConversation())
+    }
+
     /**
      * Approves every pending tool call until the agent produces its terminal reply, up to the
      * controller's four-step tool budget. The callback runs before the first approval click.
@@ -316,6 +347,12 @@ class RealAgentJourneyTest {
         val conversation = latestConversationOrNull()
         assertNotNull("Expected a persisted conversation", conversation)
         return requireNotNull(conversation)
+    }
+
+    private fun waitForPersistedConversation() {
+        composeRule.waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) {
+            latestConversationOrNull() != null
+        }
     }
 
     private fun latestConversationOrNull(): ConversationWithMessages? =
