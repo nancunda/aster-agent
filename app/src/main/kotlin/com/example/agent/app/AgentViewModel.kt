@@ -47,6 +47,14 @@ class AgentViewModel(
     private val telemetry = NoopTelemetry()
     private val time = SystemTimeProvider()
     private val ids = UuidIdGenerator()
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient
+            .Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.MINUTES)
+            .build()
+    }
     private val llmConfigStore: LlmConfigStore = EncryptedLlmConfigStore(application)
 
     @Volatile
@@ -184,15 +192,6 @@ class AgentViewModel(
                 ),
             )
         }
-
-    private val httpClient: OkHttpClient by lazy {
-        OkHttpClient
-            .Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .callTimeout(5, TimeUnit.MINUTES)
-            .build()
-    }
 
     class Factory(
         private val application: Application,

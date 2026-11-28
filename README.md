@@ -23,7 +23,7 @@ Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机�
 - `:adapter:llm-http`：OpenAI-compatible HTTP/SSE，支持多轮 messages、tools、流式 tool_calls 聚合、错误状态映射。
 - `:adapter:storage-room`：Room 2.8.5 会话/消息持久化，schema v3；v1 → v2（tool 元数据）、v2 → v3（`title`/`updatedAt`/`preview`）迁移。
 - `:feature:tools:impl`：`DefaultToolRegistry` + 8 个工具——`get_current_time`、`search_web`（Bing HTML）、`fetch_url`（HTTPS/SSRF 防护）、`list_files`、`read_file`、`write_file`、`edit_file`、`run_command`（命令白名单、无 shell、10s/16KB 限制）；全部走审批与参数上限。
-- `:app`：唯一组合根；`AgentApp` 管理 Level 0 会话列表、Level 1 Chat/Settings、Level 2 Privacy/About/Reports；控制器与 adapter 只在 `MainActivity` 装配，`ControllerChatFeatureProvider` 按会话缓存 `ChatFeature`。debug 可读本地 Key，release 不含 Key 且不回退假实现。
+- `:app`：唯一组合根；`AgentApp` 管理 Level 0 会话列表、Level 1 Chat/Settings、Level 2 Privacy/About/Reports 与 Model service；控制器与 adapter 只在 `AgentViewModel` 装配，`ControllerChatFeatureProvider` 按会话缓存 `ChatFeature`。debug 可读本地 Key；release 不含任何 Key，使用用户自带的加密 BYOK 配置。
 - 发布工程：adaptive icon、DayNight 主题、R8/shrink、条件签名、`bundleRelease`、备份/明文/网络安全策略。
 - 架构门禁：模块图、Konsist、ArchUnit、BCV、detekt、ktlint、dependency-analysis、本地 CI。
 
@@ -63,9 +63,9 @@ llm.model=XingChenAGI/Xing4.1-Preview
 ```
 
 - Debug：`llm.baseUrl` 为空时回退 `FakeLlmGateway`；有 Key 时直连 provider。
-- Release：`BuildConfig.LLM_API_KEY` 恒为空，不包含任何真实 Key；`LLM_BASE_URL` 来自 `llm.releaseBaseUrl` / `LLM_RELEASE_BASE_URL`。未配置时使用 `https://llm.invalid/v1` 占位，App 会显示网络错误而不是假回复。
-- 生产必须使用后端代理/短期令牌；不要恢复客户端长期 Key。
-- 仓库不包含真实 Key；`keystore.properties`、`*.jks`、`*.keystore` 已忽略。
+- Release：`BuildConfig.LLM_API_KEY` 恒为空，不包含任何真实 Key，也不读取 `local.properties` 的 Key。默认 Base URL 为空；首次使用在 **Settings → Model service** 填写 OpenAI 兼容端点、模型和 API Key。用户 Key 使用 Android Keystore AES/GCM 加密保存在本机，只会发送到该端点。
+- 未配置模型时，Chat 会显示配置引导并禁用发送，不会产生 `LLM is not configured` 的延迟错误。
+- 仓库不包含真实 Key；`keystore.properties`、`*.jks`、`*.keystore` 已忽略。发布签名材料在仓库外备份。
 
 ## 4. 构建与门禁
 
@@ -128,18 +128,27 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 - 公开 release 不内置 API Key；首次启动后在 **Settings → Model service** 配置 OpenAI 兼容的 HTTPS endpoint、model 和 API key。Key 使用 Android Keystore 加密保存在本机。
 - 隐私政策：`docs/privacy.md`（应用内链接到 GitHub 托管页面）。
 
+### 5.1 安装 v0.1.0
+
+- 下载：<https://github.com/nancunda/aster-agent/releases/tag/v0.1.0> 中的 `aster-agent-v0.1.0.apk`。
+- 支持 Android 8.0（API 26）及以上；首次安装需允许浏览器/文件管理器“安装未知应用”。
+- 打开后同意隐私提示 → **Settings → Model service** → 填写 HTTPS Base URL、Model、API Key → Save。
+- 公开 APK 不含开发者 Key；Key 只保存在本机，不进入 APK/AAB 或 GitHub Release。
+- v0.1.0 为 BYOK 首版，未提供开发者托管的后端；请使用你信任的 OpenAI 兼容服务。
+
+
 ## 6. 实机测试
 
 ```powershell
 $env:ANDROID_SERIAL='<device serial>'
 
-# Compose UI（35 个）
+# Compose UI（43 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
 # Room + 迁移（11 个：2 个迁移 + 9 个仓储）
 .\gradlew.bat :adapter:storage-room:connectedDebugAndroidTest
 
-# app instrumentation（22 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 6 个真实用户旅程 + 1 个真实多步可视化 + 2 个真实 API + 1 个 ViewModel 保留；9 个真实用例默认跳过）
+# app instrumentation（26 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 4 个 BYOK 加密存储 + 6 个真实用户旅程 + 1 个真实多步可视化 + 2 个真实 API + 1 个 ViewModel 保留；9 个真实用例默认跳过）
 .\gradlew.bat :app:connectedDebugAndroidTest
 
 # 工具单测（36 个）

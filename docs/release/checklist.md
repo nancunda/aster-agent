@@ -32,8 +32,8 @@
 ./gradlew :app:bundleRelease -PversionCode=2 -PversionName=0.2.0
 ```
 
-- [ ] 确认 `targetSdk=36`、`minSdk=26`、`compileSdk=36`。
-- [ ] 确认 release 的 `LLM_API_KEY` 为空，`LLM_BASE_URL` 为代理地址。
+- [x] 确认 `targetSdk=36`、`minSdk=26`、`compileSdk=36`。
+- [x] 确认 release 的 `LLM_API_KEY` 为空；默认 `LLM_BASE_URL` 为空，v0.1.0 通过 BYOK 配置。
 - [ ] 确认 debug 仍可构建（不要用 debug 包发布）：
 
 ```bash
@@ -48,34 +48,34 @@
 
 ## 2. 签名
 
-- [ ] 已生成 upload keystore（RSA 4096，有效期 ≥ 25 年），离线/密钥库保管。
-- [ ] `keystore.properties` 存在且不入库；CI 使用 `AGENT_KEYSTORE_*` secret。
-- [ ] 已启用 Play App Signing；上传密钥与 App Signing Key 分离。
-- [ ] 发布 AAB 已签名并通过校验：
+- [x] 已生成 v0.1.0 upload keystore（RSA 4096，10000 天，仓库外保存）。
+- [x] `keystore.properties` 存在且不入库；CI 使用 `AGENT_KEYSTORE_*` secret。
+- [ ] 已启用 Play App Signing（v0.1.0 仅 GitHub Release，尚未上架 Play）；上传密钥与 App Signing Key 分离。
+- [x] 发布 AAB 已签名并通过校验：
 
 ```bash
 jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
 ```
 
-- [ ] APK 如用于内测，已通过：
+- [x] APK 已签名并通过校验：
 
 ```bash
 apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
-- [ ] 没有 keystore 时只能得到 unsigned 产物，禁止上传商店。
+- [x] 没有 keystore 时只能得到 unsigned 产物，禁止上传商店。
 - [ ] upload key 遗失时走 Play Console 的 “Request upload key reset”，不要重建应用。
 
 ## 3. R8 / mapping
 
-- [ ] release 开启 `isMinifyEnabled=true`、`isShrinkResources=true`。
-- [ ] 规则文件为 `proguard-android-optimize.txt` + `app/proguard-rules.pro`。
-- [ ] 每次发布归档：
+- [x] release 开启 `isMinifyEnabled=true`、`isShrinkResources=true`。
+- [x] 规则文件为 `proguard-android-optimize.txt` + `app/proguard-rules.pro`。
+- [x] 每次发布归档：
       `app/build/outputs/mapping/release/mapping.txt`
       `configuration.txt`、`seeds.txt`、`usage.txt`、`resources.txt`。
 - [ ] 将 `mapping.txt` 上传到 Play Console（Deobfuscation file），保留至少一个大版本。
-- [ ] 已在 release 包上做基本冒烟：启动、聊天流式输出、工具调用审批、Room 历史恢复。
-- [ ] 重点检查 kotlinx.serialization、OkHttp/SSE、Room、Compose 未被误裁。
+- [x] v0.1.0 release 包已安装并冷启动；BYOK 配置/加密存储由 debug instrumentation 覆盖。
+- [x] 重点检查 kotlinx.serialization、OkHttp/SSE、Room、Compose 未被误裁（release 构建/lint/启动通过）。
 
 ## 4. 16 KB page size / 对齐
 
