@@ -22,7 +22,11 @@ public abstract class ConversationDao {
     public abstract fun observeConversation(conversationId: String): Flow<ConversationWithMessages?>
 
     /** Conversation list projection ordered by last activity. */
-    @Query("SELECT * FROM conversations ORDER BY updatedAt DESC, id ASC")
+    @Query(
+        "SELECT * FROM conversations " +
+            "WHERE title IS NOT NULL OR preview IS NOT NULL " +
+            "ORDER BY updatedAt DESC, id ASC",
+    )
     public abstract fun observeConversations(): Flow<List<ConversationEntity>>
 
     @Query("SELECT MAX(sequence) FROM messages WHERE conversationId = :conversationId")

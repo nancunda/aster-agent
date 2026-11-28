@@ -6,14 +6,14 @@ Android 智能体应用：**App 内逻辑微服务 + 六边形架构**，手机�
 
 ## 1. 当前能力
 
-- `:feature:chat:ui`：Compose 界面（会话列表、Chat、Settings、Privacy、About 多级导航；主题、空状态、气泡、流式光标、审批卡片、消息复制/举报、清空会话、隐私同意、滚动 FAB、深色模式、中文资源）。
+- `:feature:chat:ui`：Compose 界面（会话列表、Chat、Settings、Privacy、About、Reports 多级导航；主题、空状态、气泡、流式光标、审批卡片、消息复制/举报、清空会话、隐私同意、举报历史、滚动 FAB、深色模式、中文资源）。
 - `:feature:chat:api`：`ChatFeature`/`ChatUiState`、`ConversationListFeature`、`ChatFeatureProvider`，作为导航和 UI 的契约边界。
 - `:feature:chat:impl`：`ChatController` + `ConversationListController`；前者管理会话级流式任务、工具审批队列、最大 4 步工具循环、会话恢复与错误状态，后者观察会话列表并处理删除。
 - `:core:application`：`SendMessageUseCase`、`ExecuteToolUseCase`、`ConversationTitle`、`LlmGateway`/`ConversationRepository`/`ToolRegistryPort`。
 - `:adapter:llm-http`：OpenAI-compatible HTTP/SSE，支持多轮 messages、tools、流式 tool_calls 聚合、错误状态映射。
 - `:adapter:storage-room`：Room 2.8.5 会话/消息持久化，schema v3；v1 → v2（tool 元数据）、v2 → v3（`title`/`updatedAt`/`preview`）迁移。
 - `:feature:tools:impl`：`DefaultToolRegistry` + `get_current_time` 工具，含参数形状校验。
-- `:app`：唯一组合根；`AgentApp` 管理 Level 0 会话列表、Level 1 Chat/Settings、Level 2 Privacy/About；控制器与 adapter 只在 `MainActivity` 装配，`ControllerChatFeatureProvider` 按会话缓存 `ChatFeature`。debug 可读本地 Key，release 不含 Key 且不回退假实现。
+- `:app`：唯一组合根；`AgentApp` 管理 Level 0 会话列表、Level 1 Chat/Settings、Level 2 Privacy/About/Reports；控制器与 adapter 只在 `MainActivity` 装配，`ControllerChatFeatureProvider` 按会话缓存 `ChatFeature`。debug 可读本地 Key，release 不含 Key 且不回退假实现。
 - 发布工程：adaptive icon、DayNight 主题、R8/shrink、条件签名、`bundleRelease`、备份/明文/网络安全策略。
 - 架构门禁：模块图、Konsist、ArchUnit、BCV、detekt、ktlint、dependency-analysis、本地 CI。
 

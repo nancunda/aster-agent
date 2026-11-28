@@ -15,7 +15,7 @@
 :observability:impl-noop     Kotlin JVM，NoopTelemetry
 :feature:chat:api            Kotlin JVM，ChatFeature/ChatUiState/ConversationListFeature/ChatFeatureProvider
 :feature:chat:impl           Android library，ChatController/ConversationListController
-:feature:chat:ui             Android library，Chat/ConversationList/Settings/Privacy/About Compose 屏幕
+:feature:chat:ui             Android library，Chat/ConversationList/Settings/Privacy/About/Reports Compose 屏幕
 :feature:tools:api           Kotlin JVM，ToolRegistry
 :feature:tools:impl          Android library，DefaultToolRegistry（get_current_time）
 :adapter:llm-fake            Kotlin JVM，FakeLlmGateway
@@ -122,7 +122,7 @@ MainActivity（唯一组合根）
 
 - 单 Activity + 自维护回退栈，无 Navigation Compose、路由级 ViewModel 或进程恢复；回退栈用 `rememberSaveable`，控制器由 Activity 持有并在重建时重新创建。
 - `ChatController`/`ConversationListController` 只在 `MainActivity` 装配；审批队列只在内存，进程死亡后未完成调用会在下次 hydrate 时记为 denied。
-- 删除会话时 `ChatFeatureProvider.release` 只移除缓存，不取消正在运行的流式协程；删除/流式并发存在晚到写入风险。
+- 删除会话时 `ChatFeatureProvider.release` 先调用 `ChatFeature.discard()` 停止后台 job 并清空缓存，再删除 Room 数据；清空全部时先 discard 所有缓存再 `clearAll()`。
 - 会话列表无搜索、分页、手动重命名；标题取首条用户消息前 60 字符，预览取最近一条可见消息前 96 字符。
 - LLM 请求包含 system/history/tools，历史按最近 40 条消息裁剪；文本只解析 `delta.content`，忽略 `reasoning_content`。
 - `feature:tools:api` 仍是旧骨架，当前 App 使用 `core:application.ToolRegistryPort` + `feature:tools:impl.DefaultToolRegistry`。

@@ -67,7 +67,10 @@ public class InMemoryConversationRepository(
     private fun publishSummaries() {
         summaries.value =
             conversations.values
-                .map { conversation ->
+                .filter { conversation ->
+                    !conversation.title.isNullOrBlank() ||
+                        conversation.messages.any(::isPreviewable)
+                }.map { conversation ->
                     ConversationSummary(
                         id = conversation.id,
                         title = conversation.title,

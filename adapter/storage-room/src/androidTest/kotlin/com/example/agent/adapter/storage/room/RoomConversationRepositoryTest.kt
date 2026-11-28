@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
+import com.example.agent.domain.ConversationSummary
 import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
@@ -194,6 +195,17 @@ class RoomConversationRepositoryTest {
             repository.ensureTitle(conversationId, "A different title")
 
             assertEquals("Tell me about Rome", repository.load(conversationId).title)
+        }
+
+    @Test
+    fun conversationsWithoutVisibleMessagesAreHiddenFromTheList() =
+        runBlocking {
+            repository.append(
+                ConversationId("empty-summary"),
+                message(id = "t-2", role = MessageRole.TOOL, content = "orphan tool result"),
+            )
+
+            assertEquals(emptyList<ConversationSummary>(), repository.observeSummaries().first())
         }
 
     private fun message(
