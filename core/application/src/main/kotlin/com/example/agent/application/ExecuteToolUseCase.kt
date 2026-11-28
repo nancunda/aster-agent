@@ -29,15 +29,7 @@ public class ExecuteToolUseCase(
         )
 
         val result = tools.execute(call)
-
-        conversations.append(
-            conversationId,
-            Message(
-                id = MessageId(ids.next()),
-                role = MessageRole.TOOL,
-                content = result.content,
-            ),
-        )
+        appendResult(conversationId, call, result)
 
         telemetry.record(
             TelemetryEvent(
@@ -53,5 +45,50 @@ public class ExecuteToolUseCase(
         )
 
         return result
+    }
+
+    public suspend fun deny(
+        conversationId: ConversationId,
+        call: ToolCall,
+        reason: String = "Denied by user",
+    ): ToolResult {
+        val result =
+            ToolResult(
+                callId = call.id.value,
+                content = "Tool call denied: $reason",
+                isError = true,
+            )
+        appendResult(conversationId, call, result)
+
+        telemetry.record(
+            TelemetryEvent(
+                name = "tool.execute.denied",
+                timestampMillis = time.nowMillis(),
+                traceId = conversationId.value,
+                attributes =
+                    mapOf(
+                        "tool.name" to call.name,
+                        "reason" to reason,
+                    ),
+            ),
+        )
+
+        return result
+    }
+
+    private suspend fun appendResult(
+        conversationId: ConversationId,
+        call: ToolCall,
+        result: ToolResult,
+    ) {
+        conversations.append(
+            conversationId,
+            Message(
+                id = MessageId(ids.next()),
+                role = MessageRole.TOOL,
+                content = result.content,
+                toolCallId = call.id.value,
+            ),
+        )
     }
 }

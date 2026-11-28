@@ -136,7 +136,7 @@ class SendMessageUseCaseTest {
         }
 
     @Test
-    fun `emits tool call request and does not persist assistant message`() =
+    fun `persists assistant tool call and emits tool call request`() =
         runTest {
             val repository = FakeConversationRepository()
             val useCase =
@@ -171,7 +171,17 @@ class SendMessageUseCaseTest {
             val toolCall = events.filterIsInstance<SendMessageEvent.ToolCallRequested>().single()
             assertEquals("get_current_time", toolCall.call.name)
             assertTrue(events.none { it is SendMessageEvent.Completed })
-            assertEquals(listOf(MessageRole.USER), repository.messages.map { it.role })
+            assertEquals(
+                listOf(MessageRole.USER, MessageRole.ASSISTANT),
+                repository.messages.map { it.role },
+            )
+            assertEquals(
+                "get_current_time",
+                repository.messages[1]
+                    .toolCalls
+                    .single()
+                    .name,
+            )
         }
 }
 

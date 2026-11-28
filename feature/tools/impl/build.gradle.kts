@@ -28,6 +28,8 @@ dependencies {
     api(project(":core:application"))
     api(project(":core:domain"))
 
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

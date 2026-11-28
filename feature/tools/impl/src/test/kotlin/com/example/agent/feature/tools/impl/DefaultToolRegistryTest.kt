@@ -54,4 +54,39 @@ class DefaultToolRegistryTest {
 
             assertTrue(result.isError)
         }
+
+    @Test
+    fun `rejects non empty arguments for current time`() =
+        runTest {
+            val registry = DefaultToolRegistry()
+
+            val result =
+                registry.execute(
+                    ToolCall(
+                        id = ToolCallId("call-3"),
+                        name = "get_current_time",
+                        argumentsJson = """{"unexpected":true}""",
+                    ),
+                )
+
+            assertTrue(result.isError)
+            assertTrue(result.content.contains("Invalid arguments"))
+        }
+
+    @Test
+    fun `rejects malformed arguments json`() =
+        runTest {
+            val registry = DefaultToolRegistry()
+
+            val result =
+                registry.execute(
+                    ToolCall(
+                        id = ToolCallId("call-4"),
+                        name = "get_current_time",
+                        argumentsJson = "not-json",
+                    ),
+                )
+
+            assertTrue(result.isError)
+        }
 }

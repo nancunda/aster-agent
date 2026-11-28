@@ -72,6 +72,14 @@ class RealChatInstrumentedTest {
                 composeRule.onAllNodesWithTag(ChatScreenTestTags.TOOL_RUNNING).fetchSemanticsNodes().isEmpty()
         }
 
+        // Tool result is now sent back to the model; wait for the continuation response.
+        composeRule.waitUntil(timeoutMillis = 180_000) {
+            composeRule
+                .onAllNodesWithTag(ChatScreenTestTags.STREAMING)
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
+
         composeRule.onNodeWithTag(ChatScreenTestTags.ERROR).assertDoesNotExist()
         assertToolMessagePersisted()
     }

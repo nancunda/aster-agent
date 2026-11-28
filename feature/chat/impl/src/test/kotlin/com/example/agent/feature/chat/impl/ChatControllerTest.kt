@@ -15,6 +15,7 @@ import com.example.agent.application.ToolSpec
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
 import com.example.agent.domain.Message
+import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
@@ -62,6 +63,7 @@ class ChatControllerTest {
                             ids = SequentialIds(),
                             time = FixedTime,
                         ),
+                    conversations = repository,
                     scope = this,
                     telemetry = NoopTelemetry(),
                     time = FixedTime,
@@ -80,9 +82,59 @@ class ChatControllerTest {
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
+    fun `hydrates persisted conversation history`() =
+        runTest {
+            val repository = InMemoryRepository()
+            repository.append(
+                ConversationId("test"),
+                Message(
+                    id = MessageId("persisted-1"),
+                    role = MessageRole.USER,
+                    content = "persisted hello",
+                ),
+            )
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("unused")) }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            advanceUntilIdle()
+
+            val state = controller.state.value
+            assertEquals(1, state.messages.size)
+            assertEquals("persisted hello", state.messages.single().content)
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
     fun `tool call waits for approval and executes on approve`() =
         runTest {
             val repository = InMemoryRepository()
+            var callCount = 0
             val controller =
                 ChatController(
                     sendMessage =
@@ -91,18 +143,23 @@ class ChatControllerTest {
                                 object : LlmGateway {
                                     override fun stream(request: LlmRequest): Flow<LlmChunk> =
                                         flow {
-                                            emit(
-                                                LlmChunk(
-                                                    toolCalls =
-                                                        listOf(
-                                                            LlmToolCall(
-                                                                id = "call-1",
-                                                                name = "get_current_time",
-                                                                argumentsJson = "{}",
+                                            callCount += 1
+                                            if (callCount == 1) {
+                                                emit(
+                                                    LlmChunk(
+                                                        toolCalls =
+                                                            listOf(
+                                                                LlmToolCall(
+                                                                    id = "call-1",
+                                                                    name = "get_current_time",
+                                                                    argumentsJson = "{}",
+                                                                ),
                                                             ),
-                                                        ),
-                                                ),
-                                            )
+                                                    ),
+                                                )
+                                            } else {
+                                                emit(LlmChunk("It is 12:00"))
+                                            }
                                         }
                                 },
                             conversations = repository,
@@ -119,6 +176,7 @@ class ChatControllerTest {
                             ids = SequentialIds(),
                             time = FixedTime,
                         ),
+                    conversations = repository,
                     scope = this,
                     telemetry = NoopTelemetry(),
                     time = FixedTime,
@@ -140,6 +198,11 @@ class ChatControllerTest {
             assertTrue(
                 state.messages.any {
                     it.role == MessageRole.TOOL && it.content == "12:00"
+                },
+            )
+            assertTrue(
+                state.messages.any {
+                    it.role == MessageRole.ASSISTANT && it.content == "It is 12:00"
                 },
             )
         }

@@ -38,8 +38,12 @@ class MainActivity : ComponentActivity() {
     private val ids = UuidIdGenerator()
 
     private val llm: LlmGateway by lazy {
-        if (BuildConfig.LLM_BASE_URL.isBlank() || BuildConfig.LLM_API_KEY.isBlank()) {
-            FakeLlmGateway()
+        if (BuildConfig.LLM_BASE_URL.isBlank()) {
+            if (BuildConfig.DEBUG) {
+                FakeLlmGateway()
+            } else {
+                UnconfiguredLlmGateway()
+            }
         } else {
             OpenAiCompatibleLlmGateway(
                 baseUrl = BuildConfig.LLM_BASE_URL,
@@ -74,6 +78,7 @@ class MainActivity : ComponentActivity() {
                     ids = ids,
                     time = time,
                 ),
+            conversations = conversations,
             scope = lifecycleScope,
             telemetry = telemetry,
             time = time,

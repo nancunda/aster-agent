@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 public data class LlmMessage(
     val role: String,
     val content: String,
+    val toolCallId: String? = null,
+    val toolCalls: List<LlmToolCall> = emptyList(),
 )
 
 public data class LlmTool(

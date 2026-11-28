@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_ui_agent_name">Aster Agent</string>
+    <string name="chat_ui_agent_subtitle">云端 LLM</string>
+    <string name="chat_ui_status_online">在线</string>
+    <string name="chat_ui_status_thinking">思考中…</string>
+    <string name="chat_ui_status_approval">需要审批</string>
+    <string name="chat_ui_status_running">运行工具</string>
+    <plurals name="chat_ui_tool_count">
+        <item quantity="one">%1$d 个工具</item>
+        <item quantity="other">%1$d 个工具</item>
+    </plurals>
+
+    <string name="chat_ui_empty_title">你好，我是 Aster Agent</string>
+    <string name="chat_ui_empty_body">问问题、运行工具，或让我帮你规划一天。</string>
+    <string name="chat_ui_empty_illustration">友好的机器人助手插画</string>
+    <string name="chat_ui_suggestion_time">现在几点？</string>
+    <string name="chat_ui_suggestion_summarize">总结一段笔记</string>
+    <string name="chat_ui_suggestion_plan">规划我的一天</string>
+
+    <string name="chat_ui_role_user">你</string>
+    <string name="chat_ui_role_assistant">助手</string>
+    <string name="chat_ui_role_tool">工具</string>
+    <string name="chat_ui_role_system">系统</string>
+
+    <string name="chat_ui_tool_result">工具结果</string>
+    <string name="chat_ui_input_hint">给 Aster Agent 发消息…</string>
+    <string name="chat_ui_send">发送</string>
+    <string name="chat_ui_send_message">发送消息</string>
+    <string name="chat_ui_stop">停止</string>
+    <string name="chat_ui_streaming_title">思考中…</string>
+    <string name="chat_ui_streaming_body">正在生成回复</string>
+    <string name="chat_ui_scroll_to_bottom">滚动到最新消息</string>
+
+    <string name="chat_ui_approval_title">需要工具审批</string>
+    <string name="chat_ui_approval_body">运行工具前请检查请求。</string>
+    <string name="chat_ui_approval_tool_label">工具</string>
+    <string name="chat_ui_approval_arguments_label">参数</string>
+    <string name="chat_ui_approve">批准</string>
+    <string name="chat_ui_deny">拒绝</string>
+    <string name="chat_ui_running_tool">正在运行工具…</string>
+    <string name="chat_ui_running_tool_body">智能体正在处理，请稍候。</string>
+    <string name="chat_ui_error_icon">错误</string>
+</resources>
