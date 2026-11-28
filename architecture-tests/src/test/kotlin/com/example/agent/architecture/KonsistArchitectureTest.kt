@@ -14,6 +14,7 @@ class KonsistArchitectureTest {
             val application = Layer("Application", "com.example.agent.application..")
             val observability = Layer("Observability", "com.example.agent.observability..")
             val chatApi = Layer("ChatApi", "com.example.agent.feature.chat.api..")
+            val chatFake = Layer("ChatFake", "com.example.agent.feature.chat.fake..")
             val chatImpl = Layer("ChatImpl", "com.example.agent.feature.chat.impl..")
             val chatUi = Layer("ChatUi", "com.example.agent.feature.chat.ui..")
             val toolsApi = Layer("ToolsApi", "com.example.agent.feature.tools.api..")
@@ -71,6 +72,22 @@ class KonsistArchitectureTest {
 
             chatApi.dependsOn(domain)
             chatApi.doesNotDependOn(
+                contract,
+                application,
+                observability,
+                chatImpl,
+                chatUi,
+                toolsApi,
+                toolsImpl,
+                llmFake,
+                llmHttp,
+                storageMemory,
+                storageRoom,
+                app,
+            )
+
+            chatFake.dependsOn(chatApi, domain)
+            chatFake.doesNotDependOn(
                 contract,
                 application,
                 observability,
@@ -217,6 +234,8 @@ class KonsistArchitectureTest {
                 domain,
                 contract,
             )
+            // Fakes are an upper, test-only layer: production app code must not depend on them.
+            app.doesNotDependOn(chatFake)
         }
     }
 }
