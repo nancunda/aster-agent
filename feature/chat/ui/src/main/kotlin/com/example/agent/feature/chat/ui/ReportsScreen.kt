@@ -6,7 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +14,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
@@ -57,30 +56,27 @@ public fun ReportsScreen(
                 onBack = onBack,
             )
             if (reports.isEmpty()) {
-                EmptyReports()
+                EmptyReports(modifier = Modifier.weight(1f))
             } else {
-                LazyColumn(
+                Column(
                     modifier =
                         Modifier
-                            .fillMaxSize()
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .navigationBarsPadding()
+                            .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp)
                             .testTag(ChatScreenTestTags.REPORTS_LIST),
-                    contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item(key = "reports-intro") {
-                        Text(
-                            text = stringResource(R.string.chat_ui_reports_intro),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                        )
-                    }
-                    items(
-                        items = reports,
-                        key = { report -> "${report.reportedAtMillis}-${report.excerpt.hashCode()}" },
-                    ) { report ->
-                        ReportCard(report = report, modifier = Modifier.animateItem())
+                    Text(
+                        text = stringResource(R.string.chat_ui_reports_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                    )
+                    reports.forEach { report ->
+                        ReportCard(report = report)
                     }
                 }
             }
@@ -104,6 +100,11 @@ private fun ReportCard(
                 ContentReportReason.OTHER -> R.string.chat_ui_report_reason_other
             },
         )
+    val severe =
+        report.reason == ContentReportReason.HARMFUL ||
+            report.reason == ContentReportReason.VIOLENCE
+    val chipContainer = if (severe) colors.errorContainer else colors.tertiaryContainer
+    val chipContent = if (severe) colors.onErrorContainer else colors.onTertiaryContainer
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -115,8 +116,8 @@ private fun ReportCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = CircleShape,
-                    color = colors.tertiaryContainer,
-                    contentColor = colors.onTertiaryContainer,
+                    color = chipContainer,
+                    contentColor = chipContent,
                     tonalElevation = 0.dp,
                 ) {
                     Text(
@@ -147,11 +148,11 @@ private fun ReportCard(
 }
 
 @Composable
-private fun EmptyReports() {
+private fun EmptyReports(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .navigationBarsPadding()
                 .padding(horizontal = 28.dp, vertical = 32.dp)
