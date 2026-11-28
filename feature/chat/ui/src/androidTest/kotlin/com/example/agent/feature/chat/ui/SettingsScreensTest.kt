@@ -32,6 +32,16 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun settingsOpensReportHistory() {
+        var reportsOpened = false
+        setSettingsContent(onOpenReports = { reportsOpened = true })
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.SETTINGS_REPORTS).performScrollTo().performClick()
+
+        composeRule.runOnIdle { assertTrue(reportsOpened) }
+    }
+
+    @Test
     fun settingsShowVersionAndModelAndClearAllRequiresConfirmation() {
         var cleared = false
         setSettingsContent(onClearAllConversations = { cleared = true })
@@ -99,6 +109,7 @@ class SettingsScreensTest {
         onOpenPrivacy: () -> Unit = {},
         onOpenAbout: () -> Unit = {},
         onClearAllConversations: () -> Unit = {},
+        onOpenReports: () -> Unit = {},
     ) {
         composeRule.setContent {
             AgentTheme {
@@ -109,6 +120,7 @@ class SettingsScreensTest {
                     onOpenPrivacy = onOpenPrivacy,
                     onOpenAbout = onOpenAbout,
                     onClearAllConversations = onClearAllConversations,
+                    onOpenReports = onOpenReports,
                 )
             }
         }
