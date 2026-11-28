@@ -103,7 +103,8 @@ class ChatControllerTest {
                         SendMessageUseCase(
                             llm =
                                 object : LlmGateway {
-                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("unused")) }
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow { emit(LlmChunk("unused")) }
                                 },
                             conversations = repository,
                             tools = EmptyTools,
@@ -153,7 +154,8 @@ class ChatControllerTest {
                         SendMessageUseCase(
                             llm =
                                 object : LlmGateway {
-                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("unused")) }
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow { emit(LlmChunk("unused")) }
                                 },
                             conversations = repository,
                             tools = EmptyTools,
@@ -540,7 +542,8 @@ class ChatControllerTest {
                         SendMessageUseCase(
                             llm =
                                 object : LlmGateway {
-                                    override fun stream(request: LlmRequest): Flow<LlmChunk> = flow { emit(LlmChunk("answer")) }
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow { emit(LlmChunk("answer")) }
                                 },
                             conversations = repository,
                             tools = EmptyTools,

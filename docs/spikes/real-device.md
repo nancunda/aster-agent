@@ -72,12 +72,24 @@ BUILD SUCCESSFUL in 13s
 ## 3.1 Compose UI instrumentation
 
 ```text
-Starting 27 tests on M2012K11AC - 13
-Finished 27 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 1m 16s
+Starting 28 tests on M2012K11AC - 13
+Finished 28 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 1m
 ```
 
-覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史。
+覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、工具风险标签、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史。
+
+## 3.1.1 工具单测与联网实机验证
+
+```text
+:feature:tools:impl:test = 34 tests PASS
+LiveWebToolsTest (device, temporary) = 2 tests PASS
+```
+
+- `search_web`：设备上真实请求 Bing，返回 ≥1 条 https 结果。
+- `fetch_url`：设备上抓取 `https://example.com/`，HTML 转为可读文本非空。
+- 覆盖 8 个工具：time / search / fetch / list / read / write / edit / run_command。
+- 覆盖路径穿越、编辑唯一性、命令白名单、HTTP 超时/大小、Bing 解析样本文档。
 
 ## 3.2 App navigation instrumentation
 

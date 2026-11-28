@@ -190,7 +190,10 @@ class RoomConversationRepositoryTest {
     fun ensureTitleKeepsTheFirstTitle() =
         runBlocking {
             val conversationId = ConversationId("summary-title")
-            repository.append(conversationId, message(id = "t-1", role = MessageRole.USER, content = "Tell me about Rome"))
+            repository.append(
+                conversationId,
+                message(id = "t-1", role = MessageRole.USER, content = "Tell me about Rome"),
+            )
             repository.ensureTitle(conversationId, "Tell me about Rome")
             repository.ensureTitle(conversationId, "A different title")
 
