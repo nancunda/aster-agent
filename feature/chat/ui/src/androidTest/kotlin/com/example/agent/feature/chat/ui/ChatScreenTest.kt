@@ -222,6 +222,23 @@ class ChatScreenTest {
             .assertHeightIsAtLeast(48.dp)
     }
 
+    @Test
+    fun runCommandApprovalShowsCommandRiskBadge() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    pendingToolCall =
+                        PendingToolCall(
+                            id = "call-command",
+                            name = "run_command",
+                            argumentsJson = """{"program":"ls","args":["-la"]}""",
+                        ),
+                ),
+        )
+
+        composeRule.onNodeWithText(string(R.string.chat_ui_tool_risk_command)).assertIsDisplayed()
+    }
+
     private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
 
     private fun setChatContent(

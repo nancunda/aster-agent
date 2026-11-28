@@ -127,6 +127,8 @@ internal fun ToolApprovalCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ToolRiskBadge(toolName = pendingToolCall.name)
                 }
             }
 
@@ -226,6 +228,36 @@ internal fun ToolApprovalCard(
         }
     }
 }
+
+@Composable
+private fun ToolRiskBadge(toolName: String) {
+    val colors = MaterialTheme.colorScheme
+    val dangerous = toolName == "run_command"
+    val container = if (dangerous) colors.errorContainer else colors.surfaceContainerHigh
+    val content = if (dangerous) colors.onErrorContainer else colors.onSurfaceVariant
+    Surface(
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
+        tonalElevation = 0.dp,
+    ) {
+        Text(
+            text = stringResource(toolRiskLabelRes(toolName)),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+        )
+    }
+}
+
+private fun toolRiskLabelRes(toolName: String): Int =
+    when (toolName) {
+        "search_web", "fetch_url" -> R.string.chat_ui_tool_risk_network
+        "list_files", "read_file" -> R.string.chat_ui_tool_risk_read
+        "write_file", "edit_file" -> R.string.chat_ui_tool_risk_write
+        "run_command" -> R.string.chat_ui_tool_risk_command
+        else -> R.string.chat_ui_tool_risk_default
+    }
 
 /** Standalone progress surface used when a tool runs without a pending approval card. */
 @Composable

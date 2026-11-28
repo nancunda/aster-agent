@@ -37,6 +37,11 @@
     <string name="chat_ui_approval_arguments_label">参数</string>
     <string name="chat_ui_approve">批准</string>
     <string name="chat_ui_deny">拒绝</string>
+    <string name="chat_ui_tool_risk_network">网络访问</string>
+    <string name="chat_ui_tool_risk_read">读取工作区</string>
+    <string name="chat_ui_tool_risk_write">写入工作区</string>
+    <string name="chat_ui_tool_risk_command">运行命令</string>
+    <string name="chat_ui_tool_risk_default">工具访问</string>
     <string name="chat_ui_running_tool">正在运行工具…</string>
     <string name="chat_ui_running_tool_body">智能体正在处理，请稍候。</string>
     <string name="chat_ui_error_icon">错误</string>

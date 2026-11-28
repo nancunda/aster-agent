@@ -38,6 +38,11 @@
     <string name="chat_ui_approval_arguments_label">ARGUMENTS</string>
     <string name="chat_ui_approve">Approve</string>
     <string name="chat_ui_deny">Deny</string>
+    <string name="chat_ui_tool_risk_network">Network access</string>
+    <string name="chat_ui_tool_risk_read">Reads workspace</string>
+    <string name="chat_ui_tool_risk_write">Writes workspace</string>
+    <string name="chat_ui_tool_risk_command">Runs a command</string>
+    <string name="chat_ui_tool_risk_default">Tool access</string>
     <string name="chat_ui_running_tool">Running tool…</string>
     <string name="chat_ui_running_tool_body">The agent is working on it. This will only take a moment.</string>
     <string name="chat_ui_error_icon">Error</string>
