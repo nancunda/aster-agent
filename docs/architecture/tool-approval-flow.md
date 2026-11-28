@@ -14,7 +14,7 @@ User message
      -> LlmGateway.stream()
         -> text deltas -> ChatUiState.messages
         -> tool_calls  -> SendMessageEvent.ToolCallRequested
-  -> ChatController queues pending calls (FIFO)
+  -> per-conversation ChatController queues pending calls (FIFO)
   -> UI approval card (one call at a time)
      -> Approve -> ExecuteToolUseCase
         -> ToolRegistryPort.execute(call)
@@ -37,6 +37,7 @@ User message
 6. 单轮最多 4 个工具步骤（`MAX_TOOL_STEPS`）。超限调用会立即写入 denied tool result，保证历史合法。
 7. 多个 tool call 会逐个审批；全部解决后才继续生成。
 8. 取消/重启时未完成的调用会写入 denied tool result，避免遗留非法 history。
+9. 每个会话有独立的 `ChatController` 和审批队列；`ChatFeatureProvider` 按 `conversationId` 缓存，导航离开聊天页不会取消进行中的流式任务。删除会话时 `MainActivity` 调用 `release(id)` 移除缓存；该操作不取消 job，详见 `docs/architecture/navigation.md`。
 
 ## 3. UI 契约
 
@@ -69,8 +70,9 @@ UI 要求：
 
 ## 4. 持久化
 
-- Room v2：`messages.toolCallId` + `messages.toolCallsJson`。
+- Room v3：v2 的 `messages.toolCallId` + `messages.toolCallsJson`，v3 的 `conversations.title`/`updatedAt`/`preview`。
 - `MIGRATION_1_2` 保留旧消息，新列默认 `NULL`。
+- `MIGRATION_2_3` 保留会话/消息，旧会话的 `title`/`preview` 为 `NULL`、`updatedAt` 为 0。
 - 映射与迁移测试位于 `adapter/storage-room/src/androidTest`。
 
 ## 5. 测试
@@ -81,7 +83,8 @@ UI 要求：
   - `DefaultToolRegistryTest`：未知工具与非法参数。
 - Adapter：MockWebServer 流式 `tool_calls` 聚合。
 - UI：Compose 审批卡片/按钮、隐私同意、举报、清空会话（9 个用例）。
-- 实机：`RealChatInstrumentedTest` 验证“提问 -> 审批 -> 工具结果 -> 第二次生成”。
+- Room：`AgentDatabaseMigrationTest` 2 个迁移用例；`RoomConversationRepositoryTest` 8 个仓储用例（含工具元数据）。
+- 实机：`RealChatInstrumentedTest` 从会话列表新建会话，验证“提问 -> 审批 -> 工具结果 -> 第二次生成”。
 
 ## 6. 后续
 
