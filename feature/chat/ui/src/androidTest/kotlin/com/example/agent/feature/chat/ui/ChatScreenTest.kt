@@ -142,6 +142,26 @@ class ChatScreenTest {
     }
 
     @Test
+    fun conversationTitleIsShownInHeader() {
+        setChatContent(
+            state = ChatUiState(),
+            conversationTitle = "Launch checklist",
+        )
+
+        composeRule.onNodeWithText("Launch checklist").assertIsDisplayed()
+    }
+
+    @Test
+    fun backButtonReportsBack() {
+        var back = false
+        setChatContent(state = ChatUiState(), onBack = { back = true })
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.BACK).performClick()
+
+        composeRule.runOnIdle { assertTrue(back) }
+    }
+
+    @Test
     fun assistantMessageCanBeReportedWithAReason() {
         var reportedReason: ContentReportReason? = null
         var reportedNote: String? = null
@@ -184,6 +204,8 @@ class ChatScreenTest {
         onDenyToolCall: () -> Unit = {},
         onClearConversation: () -> Unit = {},
         onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
+        onBack: () -> Unit = {},
+        conversationTitle: String = "",
     ) {
         composeRule.setContent {
             AgentTheme {
@@ -195,6 +217,8 @@ class ChatScreenTest {
                     onDenyToolCall = onDenyToolCall,
                     onClearConversation = onClearConversation,
                     onReportMessage = onReportMessage,
+                    onBack = onBack,
+                    conversationTitle = conversationTitle,
                 )
             }
         }

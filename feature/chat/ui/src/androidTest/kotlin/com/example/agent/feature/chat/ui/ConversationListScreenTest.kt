@@ -1,0 +1,122 @@
+package com.example.agent.feature.chat.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.agent.feature.chat.api.ConversationListUiState
+import com.example.agent.feature.chat.api.ConversationSummaryUi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class ConversationListScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun emptyStateShowsBothEntryPointsAndStartsConversation() {
+        var newConversations = 0
+        setListContent(
+            state = ConversationListUiState(isLoading = false),
+            onNewConversation = { newConversations++ },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_NEW).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_EMPTY_START).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_EMPTY_START).performClick()
+        composeRule.runOnIdle { assertEquals(1, newConversations) }
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_NEW).performClick()
+        composeRule.runOnIdle { assertEquals(2, newConversations) }
+    }
+
+    @Test
+    fun conversationCardsShowSummaryAndOpenTheSelectedConversation() {
+        var openedId: String? = null
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+            onOpenConversation = { openedId = it },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c1")).assertIsDisplayed()
+        composeRule.onNodeWithText("Trip planning").assertIsDisplayed()
+        composeRule.onNodeWithText("Pack for the weekend").assertIsDisplayed()
+        composeRule.onNodeWithText("Groceries").assertIsDisplayed()
+        composeRule.onNodeWithText("Milk and eggs").assertIsDisplayed()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).performClick()
+
+        composeRule.runOnIdle { assertEquals("c2", openedId) }
+    }
+
+    @Test
+    fun deletingAConversationRequiresConfirmation() {
+        var deletedId: String? = null
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+            onDeleteConversation = { deletedId = it },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversationMenu("c1")).performClick()
+        composeRule.onNodeWithText(string(R.string.chat_ui_delete_conversation)).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_DELETE_CONFIRM).assertIsDisplayed().performClick()
+
+        composeRule.runOnIdle { assertEquals("c1", deletedId) }
+    }
+
+    @Test
+    fun settingsActionOpensSettings() {
+        var settingsOpened = false
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+            onOpenSettings = { settingsOpened = true },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SETTINGS).performClick()
+
+        composeRule.runOnIdle { assertTrue(settingsOpened) }
+    }
+
+    private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
+
+    private fun conversations(): List<ConversationSummaryUi> =
+        listOf(
+            ConversationSummaryUi(
+                id = "c1",
+                title = "Trip planning",
+                preview = "Pack for the weekend",
+                updatedAtMillis = 0L,
+            ),
+            ConversationSummaryUi(
+                id = "c2",
+                title = "Groceries",
+                preview = "Milk and eggs",
+                updatedAtMillis = 0L,
+            ),
+        )
+
+    private fun setListContent(
+        state: ConversationListUiState,
+        onNewConversation: () -> Unit = {},
+        onOpenConversation: (String) -> Unit = {},
+        onDeleteConversation: (String) -> Unit = {},
+        onOpenSettings: () -> Unit = {},
+    ) {
+        composeRule.setContent {
+            AgentTheme {
+                ConversationListScreen(
+                    state = state,
+                    onNewConversation = onNewConversation,
+                    onOpenConversation = onOpenConversation,
+                    onDeleteConversation = onDeleteConversation,
+                    onOpenSettings = onOpenSettings,
+                )
+            }
+        }
+    }
+}
