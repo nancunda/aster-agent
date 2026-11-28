@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ConversationEntity::class,
         MessageEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 public abstract class AgentDatabase : RoomDatabase() {
@@ -29,13 +29,24 @@ public abstract class AgentDatabase : RoomDatabase() {
                 }
             }
 
+        public val MIGRATION_2_3: Migration =
+            object : Migration(2, 3) {
+                override fun migrate(database: SupportSQLiteDatabase) {
+                    database.execSQL("ALTER TABLE conversations ADD COLUMN title TEXT")
+                    database.execSQL(
+                        "ALTER TABLE conversations ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0",
+                    )
+                    database.execSQL("ALTER TABLE conversations ADD COLUMN preview TEXT")
+                }
+            }
+
         public fun create(
             context: Context,
             name: String = DATABASE_NAME,
         ): AgentDatabase =
             Room
                 .databaseBuilder(context.applicationContext, AgentDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

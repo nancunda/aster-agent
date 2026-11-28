@@ -18,6 +18,7 @@ public data class PendingToolCall(
 
 public data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
+    val conversationTitle: String = "",
     val isStreaming: Boolean = false,
     val isToolRunning: Boolean = false,
     val pendingToolCall: PendingToolCall? = null,
@@ -37,4 +38,17 @@ public interface ChatFeature {
 
     /** Deletes the current conversation from local storage and resets the UI. */
     public fun clearConversation()
+}
+
+/**
+ * Resolves a chat feature per conversation.
+ *
+ * Hosts depend on this interface, not on the controller implementation, so navigation and feature
+ * implementations can evolve independently.
+ */
+public interface ChatFeatureProvider {
+    public fun get(conversationId: String): ChatFeature
+
+    /** Releases cached state for a deleted conversation. */
+    public fun release(conversationId: String)
 }

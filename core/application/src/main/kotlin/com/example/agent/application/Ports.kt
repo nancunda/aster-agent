@@ -2,6 +2,7 @@ package com.example.agent.application
 
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
+import com.example.agent.domain.ConversationSummary
 import com.example.agent.domain.Message
 import com.example.agent.domain.ToolCall
 import kotlinx.coroutines.flow.Flow
@@ -55,13 +56,29 @@ public open class LlmRequestException(
 public interface ConversationRepository {
     public suspend fun load(id: ConversationId): Conversation
 
+    /** Observes every conversation ordered by last activity, newest first. */
+    public fun observeSummaries(): Flow<List<ConversationSummary>>
+
     public suspend fun append(
         id: ConversationId,
         message: Message,
     )
 
+    /**
+     * Sets a title only when the conversation does not have one yet.
+     *
+     * The first user message wins, so later messages never rename an existing conversation.
+     */
+    public suspend fun ensureTitle(
+        id: ConversationId,
+        title: String,
+    )
+
     /** Removes every message stored for [id]. */
     public suspend fun clear(id: ConversationId)
+
+    /** Removes every conversation and message. */
+    public suspend fun clearAll()
 }
 
 public data class ToolSpec(

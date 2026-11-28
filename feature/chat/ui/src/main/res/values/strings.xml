@@ -78,4 +78,57 @@
     <string name="chat_ui_report_thanks_title">Report received</string>
     <string name="chat_ui_report_thanks_body">Thank you. Your report has been saved for review.</string>
     <string name="chat_ui_report_thanks_ok">Done</string>
+
+    <string name="chat_ui_home_title">Conversations</string>
+    <string name="chat_ui_home_subtitle_empty">Ask anything, privately</string>
+    <string name="chat_ui_home_recent">RECENT</string>
+    <string name="chat_ui_new_conversation">New conversation</string>
+    <string name="chat_ui_home_empty_title">No conversations yet</string>
+    <string name="chat_ui_home_empty_body">Start a conversation with Aster Agent. Your chat history stays on this device.</string>
+    <string name="chat_ui_home_empty_action">Start the first conversation</string>
+    <string name="chat_ui_conversation_untitled">New conversation</string>
+    <string name="chat_ui_conversation_no_preview">No messages yet</string>
+    <string name="chat_ui_delete_conversation">Delete</string>
+    <string name="chat_ui_delete_title">Delete conversation?</string>
+    <string name="chat_ui_delete_body">This removes “%1$s” and all of its messages from this device. It cannot be undone.</string>
+    <string name="chat_ui_open_settings">Settings</string>
+    <plurals name="chat_ui_home_count">
+        <item quantity="one">%1$d conversation on this device</item>
+        <item quantity="other">%1$d conversations on this device</item>
+    </plurals>
+
+    <string name="chat_ui_settings_title">Settings</string>
+    <string name="chat_ui_settings_ai">AI &amp; privacy</string>
+    <string name="chat_ui_settings_privacy">Privacy policy</string>
+    <string name="chat_ui_settings_privacy_subtitle">What is sent to the model and what stays here</string>
+    <string name="chat_ui_settings_reports">AI response reports</string>
+    <string name="chat_ui_settings_reports_subtitle">Stored on this device for review; never uploaded automatically</string>
+    <string name="chat_ui_settings_data">Data</string>
+    <string name="chat_ui_settings_clear_all">Clear all conversations</string>
+    <string name="chat_ui_settings_clear_all_subtitle">Delete every conversation from this device</string>
+    <string name="chat_ui_settings_clear_all_title">Clear all conversations?</string>
+    <string name="chat_ui_settings_clear_all_body">This deletes every conversation and message on this device. It cannot be undone.</string>
+    <string name="chat_ui_settings_clear_all_confirm">Clear all</string>
+    <string name="chat_ui_settings_about_section">About</string>
+    <string name="chat_ui_settings_about">About Aster Agent</string>
+    <string name="chat_ui_settings_about_subtitle">Version and build information</string>
+    <string name="chat_ui_settings_model">Model</string>
+    <string name="chat_ui_settings_footer">%1$s · Version %2$s</string>
+
+    <string name="chat_ui_privacy_title">Privacy</string>
+    <string name="chat_ui_privacy_intro">A short, plain-language summary. The hosted policy is the authoritative version.</string>
+    <string name="chat_ui_privacy_section_network">What leaves your device</string>
+    <string name="chat_ui_privacy_network_body">The messages you send and the recent conversation history needed to answer them are sent over HTTPS to the configured AI model provider. Tool results are sent only when needed to complete a reply. Do not share sensitive personal data.</string>
+    <string name="chat_ui_privacy_section_local">What stays on this device</string>
+    <string name="chat_ui_privacy_local_body">Conversation titles, chat history and tool results are stored in a local database. Cloud backup and device-to-device transfer are disabled for this app.</string>
+    <string name="chat_ui_privacy_section_reports">AI response reports</string>
+    <string name="chat_ui_privacy_reports_body">When you report a response, the reason, your note and a short excerpt are stored on this device. Reports are not uploaded automatically; a future release will send them to the developer for review.</string>
+    <string name="chat_ui_privacy_section_delete">Deleting your data</string>
+    <string name="chat_ui_privacy_delete_body">Use “Clear all conversations” in Settings, or delete an individual conversation from the home screen. Uninstalling the app also removes local data.</string>
+    <string name="chat_ui_privacy_open_hosted">Open full privacy policy</string>
+
+    <string name="chat_ui_about_description">A local-first AI assistant built with Kotlin and Jetpack Compose. Your chat history stays on this device.</string>
+    <string name="chat_ui_about_details">Details</string>
+    <string name="chat_ui_about_built_with">Built with Kotlin · Compose · Room</string>
+    <string name="chat_ui_back">Back</string>
 </resources>

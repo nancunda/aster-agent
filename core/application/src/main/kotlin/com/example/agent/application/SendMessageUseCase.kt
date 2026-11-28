@@ -59,6 +59,10 @@ public class SendMessageUseCase(
                     content = command.text,
                 )
             conversations.append(command.conversationId, userMessage)
+            conversations.ensureTitle(
+                command.conversationId,
+                ConversationTitle.from(command.text),
+            )
             recordUserMessage(command.conversationId, conversation)
 
             emitAll(

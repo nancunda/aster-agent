@@ -26,6 +26,15 @@ public data class Message(
 public data class Conversation(
     val id: ConversationId,
     val messages: List<Message>,
+    val title: String? = null,
+)
+
+/** Lightweight projection used by the conversation list. */
+public data class ConversationSummary(
+    val id: ConversationId,
+    val title: String?,
+    val preview: String?,
+    val updatedAtMillis: Long,
 )
 
 public data class AgentTask(

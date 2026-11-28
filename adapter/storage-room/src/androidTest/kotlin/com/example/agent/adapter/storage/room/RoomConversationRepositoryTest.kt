@@ -11,6 +11,7 @@ import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
 import com.example.agent.domain.ToolCallId
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -155,11 +156,44 @@ class RoomConversationRepositoryTest {
                 message(id = "message-6", role = MessageRole.USER, content = "hello"),
             )
 
-            dao.clearAll()
+            repository.clearAll()
 
             assertEquals(0, dao.conversationCount())
             assertEquals(0, dao.messageCount())
             assertEquals(emptyList<Message>(), repository.load(ConversationId("conversation-3")).messages)
+        }
+
+    @Test
+    fun summariesAreOrderedByActivityAndExposeTitleAndPreview() =
+        runBlocking {
+            var clock = 100L
+            val timed = RoomConversationRepository(dao, nowMillis = { clock })
+            val first = ConversationId("summary-first")
+            val second = ConversationId("summary-second")
+
+            timed.append(first, message(id = "s-1", role = MessageRole.USER, content = "First question"))
+            timed.ensureTitle(first, "First title")
+            clock = 200L
+            timed.append(second, message(id = "s-2", role = MessageRole.USER, content = "Second question"))
+
+            val summaries = timed.observeSummaries().first()
+
+            assertEquals(listOf(second, first), summaries.map { it.id })
+            assertEquals("First title", summaries[1].title)
+            assertEquals("First question", summaries[1].preview)
+            assertEquals(100L, summaries[1].updatedAtMillis)
+            assertEquals(200L, summaries[0].updatedAtMillis)
+        }
+
+    @Test
+    fun ensureTitleKeepsTheFirstTitle() =
+        runBlocking {
+            val conversationId = ConversationId("summary-title")
+            repository.append(conversationId, message(id = "t-1", role = MessageRole.USER, content = "Tell me about Rome"))
+            repository.ensureTitle(conversationId, "Tell me about Rome")
+            repository.ensureTitle(conversationId, "A different title")
+
+            assertEquals("Tell me about Rome", repository.load(conversationId).title)
         }
 
     private fun message(

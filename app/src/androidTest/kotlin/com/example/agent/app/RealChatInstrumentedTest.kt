@@ -36,6 +36,7 @@ class RealChatInstrumentedTest {
     @Test
     fun sendsMessageToRealApiAndFinishesStreaming() {
         acceptConsentIfNeeded()
+        startNewConversation()
         composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput("Say hello in one short sentence.")
         composeRule.onNodeWithTag(ChatScreenTestTags.SEND).performClick()
 
@@ -55,6 +56,7 @@ class RealChatInstrumentedTest {
     @Test
     fun approvesTimeToolCallAndPersistsResult() {
         acceptConsentIfNeeded()
+        startNewConversation()
         composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput(
             "What time is it? Use the get_current_time tool.",
         )
@@ -96,6 +98,10 @@ class RealChatInstrumentedTest {
         }
     }
 
+    private fun startNewConversation() {
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_NEW).performClick()
+    }
+
     private fun assertAssistantMessagePersisted() {
         val conversation = loadConversation()
         assertNotNull(conversation)
@@ -120,7 +126,7 @@ class RealChatInstrumentedTest {
         val database = AgentDatabase.create(InstrumentationRegistry.getInstrumentation().targetContext)
         return try {
             runBlocking {
-                database.conversationDao().getConversation("default")
+                database.conversationDao().getLatestConversation()
             }
         } finally {
             database.close()

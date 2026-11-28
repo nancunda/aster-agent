@@ -1,6 +1,7 @@
 package com.example.agent.feature.chat.impl
 
 import com.example.agent.application.ConversationRepository
+import com.example.agent.application.ConversationTitle
 import com.example.agent.application.ExecuteToolUseCase
 import com.example.agent.application.SendMessageCommand
 import com.example.agent.application.SendMessageEvent
@@ -56,12 +57,26 @@ public class ChatController(
     private suspend fun hydrateConversation() {
         val conversation = conversations.load(conversationId)
         val loadedMessages = conversation.messages.mapNotNull(Message::toChatMessage)
+        val storedTitle = conversation.title?.takeIf(String::isNotBlank)
+        val inferredTitle =
+            storedTitle
+                ?: conversation.messages
+                    .firstOrNull { it.role == MessageRole.USER }
+                    ?.content
+                    ?.let(ConversationTitle::from)
+        if (storedTitle == null && inferredTitle != null) {
+            conversations.ensureTitle(conversationId, inferredTitle)
+        }
         mutableState.update { current ->
-            if (current.messages.isEmpty()) {
-                current.copy(messages = loadedMessages)
-            } else {
-                current
-            }
+            current.copy(
+                conversationTitle = current.conversationTitle.ifBlank { inferredTitle.orEmpty() },
+                messages =
+                    if (current.messages.isEmpty()) {
+                        loadedMessages
+                    } else {
+                        current.messages
+                    },
+            )
         }
 
         val resolvedCallIds =
@@ -106,6 +121,7 @@ public class ChatController(
 
         mutableState.update {
             it.copy(
+                conversationTitle = it.conversationTitle.ifBlank { ConversationTitle.from(text) },
                 messages = it.messages + userMessage,
                 isStreaming = true,
                 error = null,

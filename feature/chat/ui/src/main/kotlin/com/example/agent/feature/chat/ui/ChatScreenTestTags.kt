@@ -26,7 +26,23 @@ public object ChatScreenTestTags {
     public const val CONSENT_ACCEPT: String = "chat_consent_accept"
     public const val REPORT_SUBMIT: String = "chat_report_submit"
 
+    public const val HOME_NEW: String = "home_new"
+    public const val HOME_EMPTY_START: String = "home_empty_start"
+    public const val HOME_SETTINGS: String = "home_settings"
+    public const val HOME_LIST: String = "home_list"
+    public const val HOME_DELETE_CONFIRM: String = "home_delete_confirm"
+    public const val BACK: String = "screen_back"
+    public const val SETTINGS_PRIVACY: String = "settings_privacy"
+    public const val SETTINGS_CLEAR_ALL: String = "settings_clear_all"
+    public const val SETTINGS_CLEAR_ALL_CONFIRM: String = "settings_clear_all_confirm"
+    public const val SETTINGS_ABOUT: String = "settings_about"
+    public const val PRIVACY_OPEN_HOSTED: String = "privacy_open_hosted"
+
     public fun message(id: String): String = "chat_message_$id"
 
     public fun messageMenu(id: String): String = "chat_message_menu_$id"
+
+    public fun conversation(id: String): String = "home_conversation_$id"
+
+    public fun conversationMenu(id: String): String = "home_conversation_menu_$id"
 }

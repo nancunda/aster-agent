@@ -76,4 +76,56 @@
     <string name="chat_ui_report_thanks_title">已收到举报</string>
     <string name="chat_ui_report_thanks_body">感谢你。举报已保存，等待审核。</string>
     <string name="chat_ui_report_thanks_ok">完成</string>
+
+    <string name="chat_ui_home_title">对话</string>
+    <string name="chat_ui_home_subtitle_empty">随时提问，数据留在本地</string>
+    <string name="chat_ui_home_recent">最近</string>
+    <string name="chat_ui_new_conversation">新建对话</string>
+    <string name="chat_ui_home_empty_title">还没有对话</string>
+    <string name="chat_ui_home_empty_body">和 Aster Agent 开始第一次对话。聊天记录会保存在本设备。</string>
+    <string name="chat_ui_home_empty_action">开始第一次对话</string>
+    <string name="chat_ui_conversation_untitled">新对话</string>
+    <string name="chat_ui_conversation_no_preview">还没有消息</string>
+    <string name="chat_ui_delete_conversation">删除</string>
+    <string name="chat_ui_delete_title">删除对话？</string>
+    <string name="chat_ui_delete_body">这会从本设备删除“%1$s”及其全部消息，且无法撤销。</string>
+    <string name="chat_ui_open_settings">设置</string>
+    <plurals name="chat_ui_home_count">
+        <item quantity="other">本设备上有 %1$d 个对话</item>
+    </plurals>
+
+    <string name="chat_ui_settings_title">设置</string>
+    <string name="chat_ui_settings_ai">AI 与隐私</string>
+    <string name="chat_ui_settings_privacy">隐私政策</string>
+    <string name="chat_ui_settings_privacy_subtitle">哪些内容会发送给模型，哪些留在本地</string>
+    <string name="chat_ui_settings_reports">AI 回复举报</string>
+    <string name="chat_ui_settings_reports_subtitle">保存在本设备供审核，不会自动上传</string>
+    <string name="chat_ui_settings_data">数据</string>
+    <string name="chat_ui_settings_clear_all">清空全部对话</string>
+    <string name="chat_ui_settings_clear_all_subtitle">删除本设备上的所有对话</string>
+    <string name="chat_ui_settings_clear_all_title">清空全部对话？</string>
+    <string name="chat_ui_settings_clear_all_body">这会删除本设备上的所有对话和消息，且无法撤销。</string>
+    <string name="chat_ui_settings_clear_all_confirm">全部清空</string>
+    <string name="chat_ui_settings_about_section">关于</string>
+    <string name="chat_ui_settings_about">关于 Aster Agent</string>
+    <string name="chat_ui_settings_about_subtitle">版本与构建信息</string>
+    <string name="chat_ui_settings_model">模型</string>
+    <string name="chat_ui_settings_footer">%1$s · 版本 %2$s</string>
+
+    <string name="chat_ui_privacy_title">隐私</string>
+    <string name="chat_ui_privacy_intro">这是一份简明的应用内说明，完整隐私政策为准。</string>
+    <string name="chat_ui_privacy_section_network">哪些内容会离开设备</string>
+    <string name="chat_ui_privacy_network_body">你发送的消息以及生成回复所需的最近对话记录会通过 HTTPS 发送给配置的 AI 模型服务商。只有在完成回复所需时才会发送工具结果。请勿分享敏感个人信息。</string>
+    <string name="chat_ui_privacy_section_local">哪些内容留在本设备</string>
+    <string name="chat_ui_privacy_local_body">对话标题、聊天记录和工具结果保存在本地数据库。本应用已关闭云备份和换机迁移。</string>
+    <string name="chat_ui_privacy_section_reports">AI 回复举报</string>
+    <string name="chat_ui_privacy_reports_body">举报回复时，原因、补充说明和一小段消息摘录会保存在本设备。举报不会自动上传；后续版本会发送给开发者审核。</string>
+    <string name="chat_ui_privacy_section_delete">删除数据</string>
+    <string name="chat_ui_privacy_delete_body">在“设置”中使用“清空全部对话”，或在首页删除单个对话。卸载应用也会移除本地数据。</string>
+    <string name="chat_ui_privacy_open_hosted">打开完整隐私政策</string>
+
+    <string name="chat_ui_about_description">本地优先的 AI 助手，使用 Kotlin 与 Jetpack Compose 构建。聊天记录保存在本设备。</string>
+    <string name="chat_ui_about_details">详细信息</string>
+    <string name="chat_ui_about_built_with">Kotlin · Compose · Room</string>
+    <string name="chat_ui_back">返回</string>
 </resources>

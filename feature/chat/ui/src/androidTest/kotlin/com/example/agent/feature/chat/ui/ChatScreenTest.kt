@@ -101,11 +101,14 @@ class ChatScreenTest {
     @Test
     fun consentDialogBlocksTheScreenUntilAccepted() {
         var accepted = false
-        setChatContent(
-            state = ChatUiState(),
-            requiresConsent = true,
-            onAcceptConsent = { accepted = true },
-        )
+        composeRule.setContent {
+            AgentTheme {
+                PrivacyConsentDialog(
+                    onOpenPrivacy = {},
+                    onAccept = { accepted = true },
+                )
+            }
+        }
 
         composeRule.onNodeWithTag(ChatScreenTestTags.CONSENT).assertIsDisplayed()
         composeRule.onNodeWithTag(ChatScreenTestTags.CONSENT_ACCEPT).performClick()
@@ -181,8 +184,6 @@ class ChatScreenTest {
         onDenyToolCall: () -> Unit = {},
         onClearConversation: () -> Unit = {},
         onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
-        requiresConsent: Boolean = false,
-        onAcceptConsent: () -> Unit = {},
     ) {
         composeRule.setContent {
             AgentTheme {
@@ -194,8 +195,6 @@ class ChatScreenTest {
                     onDenyToolCall = onDenyToolCall,
                     onClearConversation = onClearConversation,
                     onReportMessage = onReportMessage,
-                    requiresConsent = requiresConsent,
-                    onAcceptConsent = onAcceptConsent,
                 )
             }
         }

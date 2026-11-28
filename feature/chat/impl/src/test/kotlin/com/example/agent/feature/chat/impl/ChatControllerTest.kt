@@ -14,6 +14,7 @@ import com.example.agent.application.ToolResult
 import com.example.agent.application.ToolSpec
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
+import com.example.agent.domain.ConversationSummary
 import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
@@ -21,6 +22,8 @@ import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -469,18 +472,54 @@ class ChatControllerTest {
 
 private class InMemoryRepository : ConversationRepository {
     private val messages = mutableListOf<Message>()
+    private var title: String? = null
+    private var updatedAt: Long = 0L
+    private val summaries = MutableStateFlow<List<ConversationSummary>>(emptyList())
 
-    override suspend fun load(id: ConversationId): Conversation = Conversation(id, messages.toList())
+    override suspend fun load(id: ConversationId): Conversation = Conversation(id, messages.toList(), title)
+
+    override fun observeSummaries(): Flow<List<ConversationSummary>> = summaries.asStateFlow()
 
     override suspend fun append(
         id: ConversationId,
         message: Message,
     ) {
         messages += message
+        updatedAt += 1
+        publish()
+    }
+
+    override suspend fun ensureTitle(
+        id: ConversationId,
+        title: String,
+    ) {
+        if (this.title.isNullOrBlank()) {
+            this.title = title
+            publish()
+        }
     }
 
     override suspend fun clear(id: ConversationId) {
         messages.clear()
+        title = null
+        updatedAt = 0
+        publish()
+    }
+
+    override suspend fun clearAll() {
+        clear(ConversationId("unused"))
+    }
+
+    private fun publish() {
+        summaries.value =
+            listOf(
+                ConversationSummary(
+                    id = ConversationId("test"),
+                    title = title,
+                    preview = messages.lastOrNull()?.content,
+                    updatedAtMillis = updatedAt,
+                ),
+            )
     }
 }
 

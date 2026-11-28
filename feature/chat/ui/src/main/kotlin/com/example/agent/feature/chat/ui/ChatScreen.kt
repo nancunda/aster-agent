@@ -35,13 +35,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -99,8 +100,8 @@ public fun ChatScreen(
     modifier: Modifier = Modifier,
     onClearConversation: () -> Unit = {},
     onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
-    requiresConsent: Boolean = false,
-    onAcceptConsent: () -> Unit = {},
+    onBack: () -> Unit = {},
+    conversationTitle: String = "",
     toolCount: Int = 0,
     appVersion: String = "",
 ) {
@@ -175,8 +176,10 @@ public fun ChatScreen(
         ) {
             AgentHeader(
                 state = state,
+                title = conversationTitle,
                 toolCount = toolCount,
                 canClear = state.messages.isNotEmpty() && !isBusy,
+                onBack = onBack,
                 onClear = { showClearConfirm = true },
                 onOpenPrivacy = openPrivacyPolicy,
                 onShowAbout = { showAbout = true },
@@ -285,13 +288,6 @@ public fun ChatScreen(
             )
         }
 
-        if (requiresConsent) {
-            ConsentDialog(
-                onOpenPrivacy = openPrivacyPolicy,
-                onAccept = onAcceptConsent,
-            )
-        }
-
         if (showClearConfirm) {
             AlertDialog(
                 onDismissRequest = { showClearConfirm = false },
@@ -381,8 +377,10 @@ public fun ChatScreen(
 @Composable
 private fun AgentHeader(
     state: ChatUiState,
+    title: String,
     toolCount: Int,
     canClear: Boolean,
+    onBack: () -> Unit,
     onClear: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onShowAbout: () -> Unit,
@@ -390,6 +388,7 @@ private fun AgentHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val status = describeStatus(state = state)
+    val headerTitle = title.ifBlank { stringResource(R.string.chat_ui_agent_name) }
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -404,15 +403,24 @@ private fun AgentHeader(
                     Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 12.dp),
+                        .padding(start = 8.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgentAvatar(size = 44.dp)
-                Spacer(modifier = Modifier.size(12.dp))
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.testTag(ChatScreenTestTags.BACK),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.chat_ui_back),
+                    )
+                }
+                Spacer(modifier = Modifier.size(2.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.chat_ui_agent_name),
-                        style = MaterialTheme.typography.titleLarge,
+                        text = headerTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -816,40 +824,6 @@ private fun describeStatus(state: ChatUiState): AgentStatusStyle =
         state.isStreaming -> AgentStatusStyle.THINKING
         else -> AgentStatusStyle.ONLINE
     }
-
-@Composable
-private fun ConsentDialog(
-    onOpenPrivacy: () -> Unit,
-    onAccept: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = {},
-        modifier = Modifier.testTag(ChatScreenTestTags.CONSENT),
-        title = { Text(stringResource(R.string.chat_ui_consent_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.chat_ui_consent_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                TextButton(
-                    onClick = onOpenPrivacy,
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Text(stringResource(R.string.chat_ui_consent_link))
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onAccept,
-                modifier = Modifier.testTag(ChatScreenTestTags.CONSENT_ACCEPT),
-            ) {
-                Text(stringResource(R.string.chat_ui_consent_agree))
-            }
-        },
-    )
-}
 
 @Composable
 private fun ReportDialog(

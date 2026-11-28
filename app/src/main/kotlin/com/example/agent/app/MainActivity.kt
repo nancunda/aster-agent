@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.agent.adapter.llm.fake.FakeLlmGateway
 import com.example.agent.adapter.llm.http.OpenAiCompatibleLlmGateway
@@ -17,10 +16,11 @@ import com.example.agent.application.LlmGateway
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.domain.ConversationId
 import com.example.agent.feature.chat.impl.ChatController
+import com.example.agent.feature.chat.impl.ConversationListController
 import com.example.agent.feature.chat.ui.AgentTheme
-import com.example.agent.feature.chat.ui.ChatScreen
 import com.example.agent.feature.tools.impl.DefaultToolRegistry
 import com.example.agent.observability.noop.NoopTelemetry
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -66,31 +66,43 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val chat by lazy {
-        ChatController(
-            sendMessage =
-                SendMessageUseCase(
-                    llm = llm,
-                    conversations = conversations,
-                    tools = tools,
-                    telemetry = telemetry,
-                    ids = ids,
-                    time = time,
-                ),
-            executeTool =
-                ExecuteToolUseCase(
-                    tools = tools,
-                    conversations = conversations,
-                    telemetry = telemetry,
-                    ids = ids,
-                    time = time,
-                ),
+    private val sendMessage by lazy {
+        SendMessageUseCase(
+            llm = llm,
             conversations = conversations,
-            scope = lifecycleScope,
+            tools = tools,
             telemetry = telemetry,
+            ids = ids,
             time = time,
-            conversationId = ConversationId("default"),
         )
+    }
+
+    private val executeTool by lazy {
+        ExecuteToolUseCase(
+            tools = tools,
+            conversations = conversations,
+            telemetry = telemetry,
+            ids = ids,
+            time = time,
+        )
+    }
+
+    private val conversationList by lazy {
+        ConversationListController(conversations, lifecycleScope)
+    }
+
+    private val chatFeatures by lazy {
+        ControllerChatFeatureProvider { conversationId ->
+            ChatController(
+                sendMessage = sendMessage,
+                executeTool = executeTool,
+                conversations = conversations,
+                scope = lifecycleScope,
+                telemetry = telemetry,
+                time = time,
+                conversationId = ConversationId(conversationId),
+            )
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,14 +111,20 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AgentTheme {
-                val state by chat.state.collectAsStateWithLifecycle()
-                ChatScreen(
-                    state = state,
-                    onSend = chat::send,
-                    onCancel = chat::cancel,
-                    onApproveToolCall = chat::approveToolCall,
-                    onDenyToolCall = chat::denyToolCall,
-                    onClearConversation = chat::clearConversation,
+                AgentApp(
+                    conversationList = conversationList,
+                    chatFeatures = chatFeatures,
+                    newConversationId = ids::next,
+                    onDeleteConversation = { id ->
+                        conversationList.delete(id)
+                        chatFeatures.release(id)
+                    },
+                    onClearAllConversations = {
+                        lifecycleScope.launch {
+                            conversations.clearAll()
+                            chatFeatures.clear()
+                        }
+                    },
                     onReportMessage = { message, reason, note ->
                         contentReports.record(
                             messageId = message.id,
@@ -115,13 +133,14 @@ class MainActivity : ComponentActivity() {
                             note = note,
                         )
                     },
-                    requiresConsent = !consentGranted,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    modelName = BuildConfig.LLM_MODEL,
+                    toolCount = tools.tools().size,
+                    consentGranted = consentGranted,
                     onAcceptConsent = {
                         preferences.edit().putBoolean(KEY_PRIVACY_CONSENT, true).apply()
                         consentGranted = true
                     },
-                    toolCount = tools.tools().size,
-                    appVersion = BuildConfig.VERSION_NAME,
                 )
             }
         }

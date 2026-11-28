@@ -47,6 +47,44 @@ class AgentDatabaseMigrationTest {
             }
     }
 
+    @Test
+    fun migrate1To3PreservesDataAndAddsConversationMetadata() {
+        helper.createDatabase(TEST_DATABASE, 1).apply {
+            execSQL("INSERT INTO conversations (id) VALUES ('legacy')")
+            execSQL(
+                "INSERT INTO messages (id, conversationId, role, content, sequence) " +
+                    "VALUES ('m2', 'legacy', 'USER', 'hello', 0)",
+            )
+            close()
+        }
+
+        val migrated =
+            helper.runMigrationsAndValidate(
+                TEST_DATABASE,
+                3,
+                true,
+                AgentDatabase.MIGRATION_1_2,
+                AgentDatabase.MIGRATION_2_3,
+            )
+
+        migrated
+            .query(
+                "SELECT id, title, updatedAt, preview FROM conversations WHERE id = 'legacy'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("legacy", cursor.getString(0))
+                assertTrue(cursor.isNull(1))
+                assertEquals(0L, cursor.getLong(2))
+                assertTrue(cursor.isNull(3))
+            }
+        migrated
+            .query("SELECT content FROM messages WHERE id = 'm2'")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("hello", cursor.getString(0))
+            }
+    }
+
     private companion object {
         private const val TEST_DATABASE = "migration-test.db"
     }

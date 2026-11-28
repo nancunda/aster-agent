@@ -2,6 +2,7 @@ package com.example.agent.application
 
 import com.example.agent.domain.Conversation
 import com.example.agent.domain.ConversationId
+import com.example.agent.domain.ConversationSummary
 import com.example.agent.domain.Message
 import com.example.agent.domain.MessageId
 import com.example.agent.domain.MessageRole
@@ -318,8 +319,11 @@ class SendMessageUseCaseTest {
 
 private class FakeConversationRepository : ConversationRepository {
     val messages = mutableListOf<Message>()
+    var title: String? = null
 
-    override suspend fun load(id: ConversationId): Conversation = Conversation(id = id, messages = messages.toList())
+    override suspend fun load(id: ConversationId): Conversation = Conversation(id = id, messages = messages.toList(), title = title)
+
+    override fun observeSummaries(): Flow<List<ConversationSummary>> = flow { emit(emptyList()) }
 
     override suspend fun append(
         id: ConversationId,
@@ -328,8 +332,23 @@ private class FakeConversationRepository : ConversationRepository {
         messages += message
     }
 
+    override suspend fun ensureTitle(
+        id: ConversationId,
+        title: String,
+    ) {
+        if (this.title.isNullOrBlank()) {
+            this.title = title
+        }
+    }
+
     override suspend fun clear(id: ConversationId) {
         messages.clear()
+        title = null
+    }
+
+    override suspend fun clearAll() {
+        messages.clear()
+        title = null
     }
 }
 
