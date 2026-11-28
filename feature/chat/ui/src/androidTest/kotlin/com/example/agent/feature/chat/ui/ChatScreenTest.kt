@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -239,7 +240,60 @@ class ChatScreenTest {
         composeRule.onNodeWithText(string(R.string.chat_ui_tool_risk_command)).assertIsDisplayed()
     }
 
+    @Test
+    fun longToolResultIsCollapsedAndTogglesExpansion() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages = listOf(longToolResultMessage()),
+                ),
+        )
+
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.TOOL_EXPAND)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText(string(R.string.chat_ui_tool_show_more)).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.TOOL_EXPAND).performClick()
+        composeRule.onNodeWithText(string(R.string.chat_ui_tool_show_less)).assertIsDisplayed()
+
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.TOOL_EXPAND)
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText(string(R.string.chat_ui_tool_show_more)).assertIsDisplayed()
+    }
+
+    @Test
+    fun toolResultCopyButtonIsAvailableAndDoesNotCrash() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages = listOf(longToolResultMessage()),
+                ),
+        )
+
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.TOOL_COPY)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.TOOL_COPY).assertExists()
+    }
+
     private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
+
+    private fun longToolResultMessage(): ChatMessage =
+        ChatMessage(
+            id = "tool-1",
+            role = MessageRole.TOOL,
+            content =
+                (1..12).joinToString(separator = "\n") { index ->
+                    "line $index: tool result output payload"
+                },
+        )
 
     private fun setChatContent(
         state: ChatUiState,

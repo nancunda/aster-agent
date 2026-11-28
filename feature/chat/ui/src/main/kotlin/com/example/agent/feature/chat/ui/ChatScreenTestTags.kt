@@ -17,6 +17,8 @@ public object ChatScreenTestTags {
     public const val DENY: String = "chat_deny"
     public const val SCROLL_TO_BOTTOM: String = "chat_scroll_to_bottom"
     public const val TOOL_RUNNING: String = "chat_tool_running"
+    public const val TOOL_EXPAND: String = "chat_tool_expand"
+    public const val TOOL_COPY: String = "chat_tool_copy"
     public const val OVERFLOW: String = "chat_overflow"
     public const val MENU_CLEAR: String = "chat_menu_clear"
     public const val MENU_PRIVACY: String = "chat_menu_privacy"

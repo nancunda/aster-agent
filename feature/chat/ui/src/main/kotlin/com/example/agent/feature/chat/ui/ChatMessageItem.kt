@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,16 +39,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -340,6 +345,11 @@ private fun ToolResultMessage(
 ) {
     val colors = MaterialTheme.colorScheme
     val time = formatMessageTime(message.timestampMillis)
+    val context = LocalContext.current
+    val copyLabel = stringResource(R.string.chat_ui_tool_copy_result)
+    var expanded by rememberSaveable(message.id) { mutableStateOf(false) }
+    val canExpand = remember(message.content) { isLongToolResult(message.content) }
+    val showExpanded = expanded && canExpand
     Row(
         modifier =
             modifier
@@ -406,9 +416,56 @@ private fun ToolResultMessage(
                                 fontFamily = FontFamily.Monospace,
                             ),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        maxLines = 8,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines =
+                            if (showExpanded) {
+                                Int.MAX_VALUE
+                            } else {
+                                TOOL_RESULT_PREVIEW_MAX_LINES
+                            },
+                        overflow = if (showExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
                     )
+                }
+                Spacer(modifier = Modifier.size(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (canExpand) {
+                        val toggleRes =
+                            if (showExpanded) {
+                                R.string.chat_ui_tool_show_less
+                            } else {
+                                R.string.chat_ui_tool_show_more
+                            }
+                        val toggleLabel = stringResource(toggleRes)
+                        TextButton(
+                            onClick = { expanded = !expanded },
+                            modifier =
+                                Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag(ChatScreenTestTags.TOOL_EXPAND)
+                                    .semantics { contentDescription = toggleLabel },
+                        ) {
+                            Text(text = toggleLabel)
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            copyMessage(
+                                context = context,
+                                text = message.content,
+                                toastRes = R.string.chat_ui_tool_copied,
+                            )
+                        },
+                        modifier =
+                            Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag(ChatScreenTestTags.TOOL_COPY)
+                                .semantics { contentDescription = copyLabel },
+                    ) {
+                        Text(text = stringResource(R.string.chat_ui_copy))
+                    }
                 }
             }
         }
@@ -497,8 +554,17 @@ private fun formatMessageTime(timestampMillis: Long): String? {
 private fun copyMessage(
     context: Context,
     text: String,
+    toastRes: Int = R.string.chat_ui_copied,
 ) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText("message", text))
-    Toast.makeText(context, R.string.chat_ui_copied, Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, toastRes, Toast.LENGTH_SHORT).show()
 }
+
+private const val TOOL_RESULT_PREVIEW_MAX_LINES = 8
+private const val TOOL_RESULT_EXPAND_CHAR_THRESHOLD = 320
+private const val TOOL_RESULT_EXPAND_LINE_THRESHOLD = 6
+
+private fun isLongToolResult(content: String): Boolean =
+    content.length > TOOL_RESULT_EXPAND_CHAR_THRESHOLD ||
+        content.count { character -> character == '\n' } + 1 > TOOL_RESULT_EXPAND_LINE_THRESHOLD

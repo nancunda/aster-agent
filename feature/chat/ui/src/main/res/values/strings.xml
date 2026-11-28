@@ -24,6 +24,10 @@
     <string name="chat_ui_role_system">System</string>
 
     <string name="chat_ui_tool_result">Tool result</string>
+    <string name="chat_ui_tool_show_more">Show more</string>
+    <string name="chat_ui_tool_show_less">Show less</string>
+    <string name="chat_ui_tool_copy_result">Copy tool result</string>
+    <string name="chat_ui_tool_copied">Copied</string>
     <string name="chat_ui_input_hint">Message Aster Agent…</string>
     <string name="chat_ui_send">Send</string>
     <string name="chat_ui_send_message">Send message</string>
