@@ -322,7 +322,12 @@ private class FakeConversationRepository : ConversationRepository {
     val messages = mutableListOf<Message>()
     var title: String? = null
 
-    override suspend fun load(id: ConversationId): Conversation = Conversation(id = id, messages = messages.toList(), title = title)
+    override suspend fun load(id: ConversationId): Conversation =
+        Conversation(
+            id = id,
+            messages = messages.toList(),
+            title = title,
+        )
 
     override fun observeSummaries(): Flow<List<ConversationSummary>> = flow { emit(emptyList()) }
 
