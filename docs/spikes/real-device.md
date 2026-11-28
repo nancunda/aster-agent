@@ -67,6 +67,31 @@ BUILD SUCCESSFUL in 39s
 - tool call 元数据持久化（`toolCallId` / `toolCallsJson`）。
 - v1 → v2 迁移：旧消息保留，新列默认 `NULL`，schema 校验通过。
 
+## 3.1 Compose UI instrumentation
+
+```text
+Starting 9 tests on M2012K11AC - 13
+Finished 9 tests on M2012K11AC - 13
+BUILD SUCCESSFUL in 30s
+```
+
+覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、隐私同意、清空会话确认、AI 回复举报、空状态建议。
+
+## 3.2 Release 构建检查
+
+```text
+:app:assembleRelease / :app:bundleRelease = BUILD SUCCESSFUL
+aapt2 badging: label='Aster Agent', targetSdk=36, adaptive icon present
+zipalign -c -P 16: Verification successful
+release DEX: no API key / no siliconflow host / no debug placeholder
+```
+
+产物（unsigned，缺少 keystore）：
+
+- `app/build/outputs/apk/release/app-release-unsigned.apk`
+- `app/build/outputs/bundle/release/app-release.aab`
+- `app/build/outputs/mapping/release/mapping.txt`
+
 ## 4. 已知限制
 
 - MIUI 的 `adb shell input` 被 `INJECT_EVENTS` 权限拦截；实机自动化必须用 instrumentation/Compose Test。
