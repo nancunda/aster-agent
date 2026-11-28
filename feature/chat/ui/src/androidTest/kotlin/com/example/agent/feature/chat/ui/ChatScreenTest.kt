@@ -56,6 +56,57 @@ class ChatScreenTest {
     }
 
     @Test
+    fun errorBannerShowsRetryAndReportsIt() {
+        var retries = 0
+        setChatContent(
+            state = ChatUiState(error = "The model service is temporarily unavailable."),
+            onRetry = { retries++ },
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.ERROR).assertIsDisplayed()
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.RETRY)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        composeRule.runOnIdle { assertEquals(1, retries) }
+    }
+
+    @Test
+    fun retryIsHiddenWithoutAnError() {
+        setChatContent(state = ChatUiState())
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.RETRY).assertDoesNotExist()
+    }
+
+    @Test
+    fun retryIsDisabledWhileStreaming() {
+        setChatContent(state = ChatUiState(isStreaming = true, error = "failed"))
+
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.RETRY)
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun retryIsDisabledWhileToolApprovalIsPending() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    pendingToolCall = pendingToolCall(),
+                    error = "failed",
+                ),
+        )
+
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.RETRY)
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+    }
+
+    @Test
     fun pendingToolCallShowsApprovalAndReportsBothActions() {
         var approvals = 0
         var denials = 0
@@ -283,6 +334,31 @@ class ChatScreenTest {
         composeRule.onNodeWithTag(ChatScreenTestTags.TOOL_COPY).assertExists()
     }
 
+    @Test
+    fun assistantMarkdownIsRenderedWithoutFormattingMarkers() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages =
+                        listOf(
+                            ChatMessage(
+                                id = "assistant-markdown",
+                                role = MessageRole.ASSISTANT,
+                                content =
+                                    "**Bold** and `code`\n\n" +
+                                        "- first item\n" +
+                                        "- second item",
+                            ),
+                        ),
+                ),
+        )
+
+        composeRule.onNodeWithText("Bold", substring = true).assertExists()
+        composeRule.onNodeWithText("code", substring = true).assertExists()
+        composeRule.onNodeWithText("• first item", substring = true).assertExists()
+        composeRule.onNodeWithText("**", substring = true).assertDoesNotExist()
+    }
+
     private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
 
     private fun longToolResultMessage(): ChatMessage =
@@ -301,6 +377,7 @@ class ChatScreenTest {
         onCancel: () -> Unit = {},
         onApproveToolCall: () -> Unit = {},
         onDenyToolCall: () -> Unit = {},
+        onRetry: () -> Unit = {},
         onClearConversation: () -> Unit = {},
         onReportMessage: (ChatMessage, ContentReportReason, String) -> Unit = { _, _, _ -> },
         onBack: () -> Unit = {},
@@ -314,6 +391,7 @@ class ChatScreenTest {
                     onCancel = onCancel,
                     onApproveToolCall = onApproveToolCall,
                     onDenyToolCall = onDenyToolCall,
+                    onRetry = onRetry,
                     onClearConversation = onClearConversation,
                     onReportMessage = onReportMessage,
                     onBack = onBack,

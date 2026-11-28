@@ -72,12 +72,12 @@ BUILD SUCCESSFUL in 13s
 ## 3.1 Compose UI instrumentation
 
 ```text
-Starting 28 tests on M2012K11AC - 13
-Finished 28 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 1m
+Starting 35 tests on M2012K11AC - 13
+Finished 35 tests on M2012K11AC - 13
+BUILD SUCCESSFUL
 ```
 
-覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、工具风险标签、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史。
+覆盖：发送/禁用态、流式取消、审批卡片、工具运行态、工具风险标签、隐私同意、清空会话确认、AI 回复举报、空状态建议、会话列表/删除、搜索过滤/清空/无结果、48dp 触控目标、Settings/Privacy/About、举报历史、长工具结果展开/复制、失败重试、Markdown 渲染。
 
 ## 3.1.1 工具单测与联网实机验证
 
@@ -94,12 +94,12 @@ LiveWebToolsTest (device, temporary) = 2 tests PASS
 ## 3.2 App navigation instrumentation
 
 ```text
-Starting 14 tests on M2012K11AC - 13
-Finished 16 tests on M2012K11AC - 13
-BUILD SUCCESSFUL in 44s
+Starting 22 tests on M2012K11AC - 13
+Finished 22 tests on M2012K11AC - 13
+BUILD SUCCESSFUL
 ```
 
-说明：14 个测试中包含 2 个默认跳过的真实 API 用例；5 个多级导航、6 个纯 fake 驱动的 `AgentApp` 用例与 1 个包名 smoke 实际执行。
+说明：22 个测试中包含 9 个默认跳过的真实用例；1 个包名 smoke、5 个多级导航、6 个纯 fake 驱动的 `AgentApp` 用例、1 个 ViewModel 保留用例实际执行。真实用例覆盖 6 个用户旅程、1 个多步可视化、2 个真实 API。
 
 覆盖：
 
@@ -112,15 +112,34 @@ BUILD SUCCESSFUL in 44s
 
 ## 3.2.1 真实用户 Agent 旅程（真实 LLM）
 
-`RealAgentJourneyTest`，5 tests，0 failed，0 skipped，测试耗时 54.7s；在集成分支（含新 system prompt/工具 UI）复跑同样 5/5 通过。
+`RealAgentJourneyTest`，6 tests，0 failed，0 skipped；新增“流式生成中 Activity 重建”用例，验证同一 `AgentViewModel`/`ChatController` 在旋转后继续完成回复。
 
 | 场景 | 结果 | 真实结果 |
 |---|---|---|
-| 联网搜索 + Approve | PASS | Bing 返回 5 条结果；最终回复首个 URL |
-| write_file → read_file 逐个审批 | PASS | `Wrote 11 bytes` / `Read 11 of 11 bytes`，磁盘文件 `hello agent` |
+| 联网搜索 + Approve | PASS | Bing 返回结果；最终回复首个 URL |
+| write_file → read_file 逐个审批 | PASS | `Wrote ... bytes` / `Read ... bytes`，磁盘文件内容正确 |
 | `run_command ls -la` | PASS | `Exit code: 0`，无 Unknown tool/Tool failed |
 | Deny 审批 | PASS | TOOL 消息 `Tool call denied: Denied by user`，assistant 继续回复 |
 | 中文普通对话 | PASS | 未触发工具，中文回复非空 |
+| 流式中旋转 Activity | PASS | `scenario.recreate()` 后同一 ViewModel/控制器继续流式并完成，无 error |
+
+`RealAgentVisualJourneyTest`，1 test，0 failed：
+
+| 步骤 | 结果 | 真实结果 |
+|---|---|---|
+| search_web + fetch_url | PASS | 同一轮返回两个工具调用，按 FIFO 逐个审批；官方站点确认 Kotlin `2.4.21` |
+| write_file | PASS | 写入 `notes/kotlin-version.txt`（68 bytes） |
+| read_file | PASS | `Read 68 of 68 bytes`，最终回答引用精确输出 |
+| 截图证据 | PASS | 7 张真实界面图存入 `Pictures/aster-evidence`（首页、空态、发送、搜索/抓取/写入/读取审批、最终回答） |
+
+实测还发现：模型偶尔在 `write_file` 后直接结束，跳过 `read_file`。测试因此拆成两轮（先研究/写入，再明确要求读回），模拟真实用户追问；这也说明多步任务不能只依赖一次长提示。
+
+实测发现并修复：
+- 模型曾在未调用 `read_file` 时声称“已读回验证”；system prompt 已明确“写文件不等于验证，只有 read_file 结果才算”，并把多步任务要求显式化。
+- 大模型输出 Markdown 时界面曾显示原始 `**` 标记；新增轻量 Markdown 渲染（粗体、斜体、行内代码、代码块、标题、列表）。
+- 发送后键盘曾持续占据半屏；开始生成/审批时自动清除焦点并收起 IME，审批卡和回答获得完整空间。
+- 长审批参数区域保持 112dp 可滚动；工具结果仍可展开/复制。
+- 模型服务在实测中出现 `503 System is too busy` 与超时；`RetryingLlmGateway` 在首块前对网络错误/408/429/5xx 做 2 次指数退避重试，失败后 UI 提供“重试”且不重复用户消息。
 
 搜索质量观察：Bing HTML 首条曾返回 `developersopenai.com` 仿站，而非 `openai.com`。已在结果中加入域名/token 轻量重排，并在查询含 `official` 且无精确品牌域名时追加“verify official sources”提示；生产仍建议使用搜索 API 或后端代理。
 

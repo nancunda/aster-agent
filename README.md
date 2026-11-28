@@ -131,13 +131,13 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 ```powershell
 $env:ANDROID_SERIAL='<device serial>'
 
-# Compose UI（30 个）
+# Compose UI（35 个）
 .\gradlew.bat :feature:chat:ui:connectedDebugAndroidTest
 
 # Room + 迁移（11 个：2 个迁移 + 9 个仓储）
 .\gradlew.bat :adapter:storage-room:connectedDebugAndroidTest
 
-# app instrumentation（19 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 5 个真实用户旅程 + 2 个真实 API；真实 API 默认跳过）
+# app instrumentation（22 个：1 个 smoke + 5 个多级导航 + 6 个 fake 驱动 + 6 个真实用户旅程 + 1 个真实多步可视化 + 2 个真实 API + 1 个 ViewModel 保留；9 个真实用例默认跳过）
 .\gradlew.bat :app:connectedDebugAndroidTest
 
 # 工具单测（36 个）
@@ -147,12 +147,25 @@ $env:ANDROID_SERIAL='<device serial>'
 .\gradlew.bat :app:connectedDebugAndroidTest `
   "-Pandroid.testInstrumentationRunnerArguments.class=com.example.agent.app.RealChatInstrumentedTest" `
   "-Pandroid.testInstrumentationRunnerArguments.realLlm=true"
+
+# 真实用户旅程（搜索 / 文件 / 命令 / 拒绝 / 中文 / 旋转中断恢复）
+.\gradlew.bat :app:connectedDebugAndroidTest `
+  "-Pandroid.testInstrumentationRunnerArguments.class=com.example.agent.app.RealAgentJourneyTest" `
+  "-Pandroid.testInstrumentationRunnerArguments.realLlm=true"
+
+# 真实多步可视化（搜索 → 抓取 → 写文件 → 读回，截图到 Pictures/aster-evidence）
+.\gradlew.bat :app:connectedDebugAndroidTest `
+  "-Pandroid.testInstrumentationRunnerArguments.class=com.example.agent.app.RealAgentVisualJourneyTest" `
+  "-Pandroid.testInstrumentationRunnerArguments.realLlm=true"
 ```
 
 真实 API 测试覆盖：
 
 - 从会话列表新建会话 → 普通消息 → 流式回复 → Room 持久化。
 - “What time is it? Use get_current_time.” → 审批 → 工具执行 → tool result 回传 → 第二次生成最终回答。
+- 搜索、文件写读、命令执行、拒绝审批、中文对话，以及流式生成中 Activity 重建后继续完成。
+- 多步任务（search_web + fetch_url + write_file + read_file）与真实截图。
+- 模型服务 503/超时等瞬时失败的首块前重试，以及失败后不重复用户消息的一键重试。
 - 首次启动隐私同意。
 
 多级导航 instrumentation（`AppNavigationInstrumentedTest`）覆盖：

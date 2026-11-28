@@ -222,6 +222,7 @@ private fun ChatRoute(
         onCancel = feature::cancel,
         onApproveToolCall = feature::approveToolCall,
         onDenyToolCall = feature::denyToolCall,
+        onRetry = feature::retryLastMessage,
         onClearConversation = {
             feature.clearConversation()
             onConversationCleared(conversationId)

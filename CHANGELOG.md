@@ -33,6 +33,20 @@ may include smaller behavior changes.
   query has no exact brand domain.
 - Real user journey tests for web search, file write/read, command execution,
   tool denial, and Chinese chat.
+- One-tap retry of a failed reply without duplicating the user message.
+- Session retention across configuration changes via `AgentViewModel`; active
+  streaming and queued tool approvals survive rotation.
+- Transient LLM stream retry (HTTP 408/429/5xx and network errors) before any
+  chunk is emitted.
+- Bounded prompt history (96k characters) with oversized tool payload clipping
+  on the transport copy only.
+- Real multi-step visual journey covering search, workspace write, read-back,
+  and screenshot evidence.
+- Compose UI test for the retry action and instrumentation coverage proving the
+  same ViewModel/ChatController survive activity recreation.
+- Assistant Markdown rendering for bold, italic, inline code, fenced code blocks,
+  headings, and bullet lists.
+- Real rotation-during-streaming journey coverage.
 
 ### Changed
 
@@ -40,6 +54,10 @@ may include smaller behavior changes.
 - UI: conversation search, 48dp touch targets, adaptive 720/840dp content
   width, edge-to-edge system bars, IME-safe chat composer, TalkBack live
   regions, and stronger small-text contrast.
+- Sending or reaching a tool approval now dismisses the composer focus and hides
+  the IME so the conversation and approval card get the full screen.
+- The system prompt requires every requested tool step and forbids claiming a
+  file was read/verified unless a `read_file` result exists.
 
 ### Fixed
 

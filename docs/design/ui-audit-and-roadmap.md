@@ -7,6 +7,8 @@
 - 范围：Compose UI（首页、Chat、Settings、Privacy、About、Reports）、主题、导航转场、无障碍与状态恢复；不包含后端、模型质量和安全策略
 
 > **状态口径**：设计文档与 UI 代码均已合并到 master；文中“已实施”条目已经过 27 个 Compose UI 测试、14 个 app instrumentation、11 个 Room 测试以及实机截图检查。P0-6（大字体弹窗滚动）与 P0-7（浅色小字对比度）本轮已补修，但 200% 字体/TalkBack 全流程仍需在发布前人工复核。
+>
+> **2026-11-28 第三轮**：配置变更保留已落地（`AgentViewModel` 持有控制器），并有“真实流式中 Activity 重建”测试；进程死亡后的恢复仍未实现。Compose UI 测试已增至 35 个，app instrumentation 增至 22 个。
 
 ## 1. 结论摘要
 
@@ -134,7 +136,7 @@
 - **验收**：开关切换后 light/dark 都正确；API 31+ 生效、API 26–30 回退；动态色下对比度仍达标；关闭时与当前品牌视觉一致。
 - **参考**：#7、#21、#5、#48。
 
-#### P1-3 ViewModel/进程恢复（未完成）
+#### P1-3 ViewModel/进程恢复（配置变更已完成，进程死亡未完成）
 
 - **现状**：`MainActivity` 用 `lifecycleScope` 创建 `ConversationListController` 和每个会话的 `ChatController`，没有 ViewModel/SavedStateHandle；`ChatController` 在 `init` 中从 Room 重新 hydrate，并把未完成的工具调用自动 `deny("Interrupted before approval")`。ChatScreen 的输入草稿和回退栈用 `rememberSaveable`，但流式任务、待审批队列和生成中的助手消息不在保存范围。
 - **影响**：旋转屏幕会取消当前流式请求，用户看到回复中断；未审批的工具调用会被当作“被打断”拒绝；进程死亡后路由/草稿可能恢复，但运行中的任务无法继续，容易让用户重复发送或误以为工具已执行。
