@@ -226,6 +226,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.monitor)
+    androidTestImplementation(project(":feature:chat:fake"))
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -238,10 +239,13 @@ moduleGraphAssert {
         arrayOf(
             ":app -> :feature:.*:impl",
             ":app -> :feature:.*:api",
+            ":app -> :feature:.*:fake",
             ":app -> :feature:.*:ui",
             ":app -> :adapter:.*",
             ":app -> :observability:.*",
             ":app -> :core:.*",
+            ":feature:.*:fake -> :feature:.*:api",
+            ":feature:.*:fake -> :core:.*",
             ":feature:.*:impl -> :feature:.*:api",
             ":feature:.*:impl -> :core:.*",
             ":feature:.*:impl -> :observability:.*",
