@@ -49,9 +49,8 @@ keyPassword=...
 - 文件不存在且没有 `AGENT_KEYSTORE_*` 环境变量时，release 构建跳过签名，
   产出 `app-release-unsigned.apk` / `app-release.aab`，仅供本地验证，禁止上传商店。
 
-> 当前仓库根 `.gitignore` 只忽略 `local.properties`，尚未忽略
-> `keystore.properties` 和 `*.jks`。创建真实文件前先补上忽略规则，或把
-> `keystore.properties` 放在仓库外并通过 CI secret 注入。
+> 仓库根 `.gitignore` 已忽略 `keystore.properties`、`*.jks`、`*.keystore`；
+> `local.properties` 也不会入库。真实 keystore 建议放在仓库外的安全目录。
 
 ## 4. CI 注入
 

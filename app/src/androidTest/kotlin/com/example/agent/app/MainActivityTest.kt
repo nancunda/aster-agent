@@ -11,6 +11,6 @@ class MainActivityTest {
     @Test
     fun targetContextHasExpectedPackage() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.example.agent.app", context.packageName)
+        assertEquals("io.github.nancunda.asteragent", context.packageName)
     }
 }

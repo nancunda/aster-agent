@@ -117,14 +117,16 @@ $env:ANDROID_HOME='D:\Android\Sdk'
 # unsigned（无 keystore.properties 时）
 .\gradlew.bat :app:assembleRelease :app:bundleRelease
 
-# 带版本覆盖
-.\gradlew.bat :app:bundleRelease -PversionCode=2 -PversionName=0.2.0
+# v0.1.0 签名构建
+.\gradlew.bat :app:assembleRelease :app:bundleRelease -PversionCode=1 -PversionName=0.1.0
 ```
 
 - 产物：`app/build/outputs/apk/release/`、`app/build/outputs/bundle/release/`。
-- 签名：存在 `app/keystore.properties`（或 `AGENT_KEYSTORE_*` 环境变量）时启用 v2/v3；缺失时产出 unsigned 包，字段不完整会直接失败。
+- 签名：存在根目录 `keystore.properties`（或 `AGENT_KEYSTORE_*` 环境变量）时启用 v2/v3；缺失时产出 unsigned 包，字段不完整会直接失败。
 - 详细步骤：`docs/release/signing.md`、`docs/release/checklist.md`、`docs/release/security.md`。
-- 当前 `applicationId = com.example.agent.app`、品牌名 `Aster Agent` 是占位，首次上传 Play 前必须定稿。
+- v0.1.0：`applicationId = io.github.nancunda.asteragent`，`versionCode=1`，`versionName=0.1.0`，品牌名 `Aster Agent`。
+- 公开 release 不内置 API Key；首次启动后在 **Settings → Model service** 配置 OpenAI 兼容的 HTTPS endpoint、model 和 API key。Key 使用 Android Keystore 加密保存在本机。
+- 隐私政策：`docs/privacy.md`（应用内链接到 GitHub 托管页面）。
 
 ## 6. 实机测试
 
