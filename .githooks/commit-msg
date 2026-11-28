@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Enforce Conventional Commits. Merge/fixup/squash messages are allowed.
+set -euo pipefail
+export LC_ALL=C
+
+msg_file=${1:-}
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+  echo "[commit-msg] 用法：commit-msg <commit-message-file>" >&2
+  exit 1
+fi
+
+subject=$(awk '
+  /^#/ { next }
+  {
+    sub(/^[ \t]+/, "")
+    sub(/[ \t]+$/, "")
+    if ($0 != "") {
+      print
+      exit
+    }
+  }
+' "$msg_file")
+
+if [ -z "$subject" ]; then
+  echo "[commit-msg] 提交信息为空。" >&2
+  exit 1
+fi
+
+# Automation and rebase helpers are intentionally exempt.
+case "$subject" in
+  merge:*|Merge\ *|fixup!*|squash!*|amend!*)
+    exit 0
+    ;;
+esac
+
+pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([A-Za-z0-9._/-]+\))?!?: .+'
+if ! printf '%s\n' "$subject" | grep -Eq -- "$pattern"; then
+  cat >&2 <<'EOF'
+[commit-msg] 提交信息不符合 Conventional Commits。
+
+格式：
+  <type>(<scope>)!: <subject>
+
+允许的 type：
+  build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test
+
+示例：
+  feat(chat): add conversation search entry
+  fix(storage): handle empty title during migration
+  docs(github): document repository rulesets
+  feat(api)!: change ChatFeature contract
+
+也允许：merge: ...、Merge ...、fixup! ...、squash! ...、amend! ...
+EOF
+  exit 1
+fi
+
+if [ "${#subject}" -gt 120 ]; then
+  echo "[commit-msg] 标题过长（${#subject} > 120 字符），请缩短到 120 字符以内。" >&2
+  exit 1
+fi
+
+exit 0

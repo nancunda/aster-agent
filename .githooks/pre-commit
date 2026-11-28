@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Reject staged local/signing files and common credential shapes.
+# This is a guardrail, not a substitute for review or GitHub secret scanning.
+set -euo pipefail
+export LC_ALL=C
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "[pre-commit] 无法定位 Git 仓库根目录。" >&2
+  exit 1
+}
+cd "$repo_root"
+
+files=()
+while IFS= read -r -d '' file; do
+  files+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "${#files[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+failed=0
+
+# 1) Forbidden local configuration and signing material.
+for file in "${files[@]}"; do
+  base=${file##*/}
+  lower=$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]')
+  case "$lower" in
+    local.properties|keystore.properties)
+      echo "[pre-commit] 拒绝暂存本地/签名配置：$file" >&2
+      echo "            这些文件只应存在于工作机，不得提交。" >&2
+      failed=1
+      ;;
+    .env)
+      echo "[pre-commit] 拒绝暂存环境文件：$file" >&2
+      echo "            请改为提交 .env.example（不含真实值）。" >&2
+      failed=1
+      ;;
+    *.jks|*.keystore|*.p12)
+      echo "[pre-commit] 拒绝暂存密钥库文件：$file" >&2
+      failed=1
+      ;;
+  esac
+done
+
+# 2) Scan only added lines in the staged diff. Never print the matching value.
+check_secret() {
+  local label=$1
+  local regex=$2
+  local file
+  for file in "${files[@]}"; do
+    if git diff --cached --no-color --no-ext-diff -U0 --diff-filter=ACMR -- "$file" 2>/dev/null \
+      | awk '/^\+\+\+/{next} /^\+/{print substr($0, 2)}' \
+      | grep -Eq -- "$regex"; then
+      echo "[pre-commit] 拒绝暂存内容：$file 疑似包含 $label。" >&2
+      failed=1
+    fi
+  done
+}
+
+check_secret "GitHub token（ghp_/gho_/ghu_/ghs_/ghr_）" 'gh[pousr]_[A-Za-z0-9]{20,}'
+check_secret "GitHub fine-grained token（github_pat_）" 'github_pat_[A-Za-z0-9_]{20,}'
+check_secret "OpenAI 兼容服务 Key（长 sk-）" 'sk-[A-Za-z0-9_-]{20,}'
+check_secret "AWS access key（AKIA/ASIA）" '(AKIA|ASIA)[0-9A-Z]{16}'
+check_secret "私钥块（BEGIN ... PRIVATE KEY）" '-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----'
+check_secret "Google API key（AIza）" 'AIza[0-9A-Za-z_-]{35}'
+check_secret "Slack token（xox...）" 'xox[baprs]-[0-9A-Za-z-]{10,}'
+check_secret "GitLab token（glpat-）" 'glpat-[A-Za-z0-9_-]{20,}'
+
+if [ "$failed" -ne 0 ]; then
+  cat >&2 <<'EOF'
+
+[pre-commit] 提交已阻止。请先修正以上问题：
+  - 敏感文件：git restore --staged <file>，并确认它已在 .gitignore 中。
+  - 误报：把值改写为明显的占位符（例如 ghp_...EXAMPLE）后重新暂存。
+  - 确需绕过（不推荐）：git commit --no-verify，并在 PR 中说明；CI 仍会检查。
+  - 如果这是真实凭据：立即吊销/轮换，并按 SECURITY.md 处理。
+EOF
+  exit 1
+fi
+
+exit 0

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/nancunda/aster-agent/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue for security problems.
+  - name: Contributing guide
+    url: https://github.com/nancunda/aster-agent/blob/main/CONTRIBUTING.md
+    about: Environment setup, gates, commit conventions, hooks, and pull request workflow.
+  - name: Security policy
+    url: https://github.com/nancunda/aster-agent/blob/main/SECURITY.md
+    about: Supported versions, private reporting, and secret-leak handling.
