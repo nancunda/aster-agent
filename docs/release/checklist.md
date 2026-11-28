@@ -8,21 +8,20 @@
 > - `app_name` = **Aster Agent**，是占位工作名；首次上架前必须完成商标/品牌确认。
 > - `applicationId` = `com.example.agent.app`，也是占位包名；首次上传后无法更改，
 >   必须在上架前定稿。
-> - release 的 `LLM_API_KEY` 固定为空。当前 `MainActivity` 在 key 为空时会选择
->   `FakeLlmGateway`，因此“无 Key + 后端代理”的真实链路仍需一次 app 代码改动。
->   在该改动完成前，不要把 release 包当作可用产品发布。
-> - 无 AI 生成内容举报入口；这是 Google Play 生成式 AI 政策的阻塞项。
+> - release 的 `LLM_API_KEY` 固定为空。`MainActivity` 在 release 且 base URL 为空时使用
+>   `UnconfiguredLlmGateway`，不会回退假实现；当前默认 base URL 是 `https://llm.invalid/v1`
+>   占位，必须在发布前注入真实后端代理地址。
+> - AI 生成内容举报入口已实现（应用内对话框 + 本地队列）；仍需要后端接收与审核流程。
 
 ## 0. 一次性上架决策
 
 - [ ] 确定最终 `applicationId`（当前 `com.example.agent.app` 为占位）。
 - [ ] 确认品牌名 `Aster Agent` 的商标与商店展示名。
 - [ ] 准备隐私政策 URL、支持邮箱、开发者账号与 Play Console 权限。
-- [ ] 确定 AI 生成内容举报/反馈入口（应用内入口 + 后端处置流程）。
+- [ ] 确定 AI 生成内容举报/反馈入口的后端处置流程（应用内入口已实现，队列当前仅本地）。
 - [ ] 确认目标市场、内容分级、目标受众（是否面向儿童）。
 - [ ] 准备 512×512 商店图标、Feature Graphic、截图、简短/完整描述。
-- [ ] 将 `keystore.properties`、`*.jks`、`*.keystore` 加入 `.gitignore`
-      （当前仓库根 `.gitignore` 尚未包含这些模式，见“已知缺口”）。
+- [x] `keystore.properties`、`*.jks`、`*.keystore` 已在 `.gitignore` 中。
 
 ## 1. 版本与构建
 
@@ -119,7 +118,7 @@ $ANDROID_HOME/build-tools/36.0.0/zipalign -c -P 16 -v 4 \
 - [ ] 内容分级问卷、广告声明（无广告）、目标受众、新闻/健康等敏感类别。
 - [ ] 生成式 AI 声明：
       - 说明 AI 生成内容、模型/代理、滥用防护。
-      - 应用内提供举报 AI 生成内容/有害输出的入口（当前缺失，阻塞）。
+      - 应用内举报入口已实现；发布前确认举报可被后端/支持流程实际处理。
 - [ ] 应用访问权限说明（如适用）；本应用无登录/账号体系。
 - [ ] 商店素材与截图不含真实用户数据、Key、内部 URL。
 
@@ -147,8 +146,8 @@ $ANDROID_HOME/build-tools/36.0.0/zipalign -c -P 16 -v 4 \
 ## 9. 已知缺口（需要外部/后续工作）
 
 - [ ] 包名与品牌名定稿。
-- [ ] release 无 Key 时的 HTTP 网关选择逻辑（当前回退到 FakeLlmGateway）。
-- [ ] AI 生成内容举报入口与后端处置流程。
+- [ ] 真实后端代理地址；release 不再回退 Fake（已实现 Unconfigured 兜底）。
+- [ ] AI 举报队列上报后端与审核流程（应用内入口已实现）。
 - [ ] 隐私政策、Data Safety 文案、商店素材。
-- [ ] 将 `keystore.properties` / `*.jks` 加入 `.gitignore`。
+- [x] `keystore.properties` / `*.jks` 已加入 `.gitignore`。
 - [ ] 可选：Room 数据库加密、证书 pinning、崩溃日志脱敏 SDK。

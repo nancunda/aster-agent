@@ -15,10 +15,9 @@ LLM_MODEL = <llm.model>
 - 默认 `https://llm.invalid/v1` 是不可解析的占位地址，避免误连真实端点。
 - 构建后应确认 release APK/AAB 中不存在 debug key（见第 8 节命令）。
 
-> **当前阻塞项**：`MainActivity` 用 `LLM_API_KEY.isBlank()` 判断是否使用
-> `FakeLlmGateway`。release 的 key 恒为空，因此当前 release 运行时会回退到假网关。
-> 上线前必须把网关选择改为“baseUrl 有效即使用 HTTP 网关，Authorization 由后端代理
-> 决定”，或由代理注入鉴权。该改动在 app 代码中，不在本次发布加固范围内。
+> **当前状态**：`MainActivity` 只在 `LLM_BASE_URL` 为空时选择 `UnconfiguredLlmGateway`；
+> release 默认 base URL 是 `https://llm.invalid/v1` 占位，因此不会回退假实现，而是产生
+> 可映射的网络错误。发布前必须注入真实后端代理地址，并由代理注入鉴权。
 
 ## 2. 后端代理要求
 
@@ -98,7 +97,9 @@ Google Play 生成式 AI 政策要求（以最新政策为准）：
 - 在商店 listing、隐私政策中说明 AI 功能、数据流向、模型/代理。
 - 如面向儿童，需额外遵守 Families 政策。
 
-当前缺口：**没有应用内举报入口**；在补齐前不应提交生产审核。
+当前状态：应用内举报入口已实现（每条 assistant 消息的溢出菜单 → 原因 + 说明），
+报告写入本地 `filesDir/ai_content_reports.jsonl`。发布前仍需把该队列上报到开发者
+后端/支持流程，并在隐私政策与 Data Safety 中披露。
 
 ## 8. 发布前安全检查命令
 
