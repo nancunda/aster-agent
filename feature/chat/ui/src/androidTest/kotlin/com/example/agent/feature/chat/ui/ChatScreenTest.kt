@@ -1,5 +1,6 @@
 package com.example.agent.feature.chat.ui
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.agent.domain.MessageRole
 import com.example.agent.feature.chat.api.ChatMessage
@@ -192,6 +194,32 @@ class ChatScreenTest {
             assertEquals(ContentReportReason.HARMFUL, reportedReason)
             assertEquals("", reportedNote)
         }
+    }
+
+    @Test
+    fun headerApprovalAndMessageActionsMeetMinimumTouchTargets() {
+        setChatContent(
+            state =
+                ChatUiState(
+                    messages =
+                        listOf(
+                            ChatMessage(
+                                id = "assistant-1",
+                                role = MessageRole.ASSISTANT,
+                                content = "Hello",
+                            ),
+                        ),
+                    pendingToolCall = pendingToolCall(),
+                ),
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.BACK).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.OVERFLOW).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.APPROVE).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.DENY).assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.messageMenu("assistant-1"))
+            .assertHeightIsAtLeast(48.dp)
     }
 
     private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)

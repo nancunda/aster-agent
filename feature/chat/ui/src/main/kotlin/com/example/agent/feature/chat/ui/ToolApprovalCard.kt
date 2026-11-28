@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -179,7 +180,10 @@ internal fun ToolApprovalCard(
                 OutlinedButton(
                     onClick = onDeny,
                     enabled = !isToolRunning,
-                    modifier = Modifier.testTag(ChatScreenTestTags.DENY),
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag(ChatScreenTestTags.DENY),
                     shape = CircleShape,
                     border = BorderStroke(1.dp, colors.onTertiaryContainer.copy(alpha = 0.35f)),
                     colors =
@@ -199,7 +203,10 @@ internal fun ToolApprovalCard(
                 Button(
                     onClick = onApprove,
                     enabled = !isToolRunning,
-                    modifier = Modifier.testTag(ChatScreenTestTags.APPROVE),
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag(ChatScreenTestTags.APPROVE),
                     shape = CircleShape,
                     colors =
                         ButtonDefaults.buttonColors(

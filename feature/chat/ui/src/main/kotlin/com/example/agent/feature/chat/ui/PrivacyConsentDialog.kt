@@ -5,6 +5,7 @@ package com.example.agent.feature.chat.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ public fun PrivacyConsentDialog(
                 TextButton(
                     onClick = onOpenPrivacy,
                     contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                 ) {
                     Text(stringResource(R.string.chat_ui_consent_link))
                 }
@@ -48,7 +50,10 @@ public fun PrivacyConsentDialog(
         confirmButton = {
             Button(
                 onClick = onAccept,
-                modifier = Modifier.testTag(ChatScreenTestTags.CONSENT_ACCEPT),
+                modifier =
+                    Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag(ChatScreenTestTags.CONSENT_ACCEPT),
             ) {
                 Text(stringResource(R.string.chat_ui_consent_agree))
             }

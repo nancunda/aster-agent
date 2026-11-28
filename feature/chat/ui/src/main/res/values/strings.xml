@@ -81,6 +81,12 @@
 
     <string name="chat_ui_home_title">Conversations</string>
     <string name="chat_ui_home_subtitle_empty">Ask anything, privately</string>
+    <string name="chat_ui_search">Search conversations</string>
+    <string name="chat_ui_search_placeholder">Search by title or message</string>
+    <string name="chat_ui_search_clear">Clear search</string>
+    <string name="chat_ui_search_close">Close search</string>
+    <string name="chat_ui_search_empty">No conversations match “%1$s”</string>
+    <string name="chat_ui_search_empty_body">Try a different title or message.</string>
     <string name="chat_ui_home_recent">RECENT</string>
     <string name="chat_ui_new_conversation">New conversation</string>
     <string name="chat_ui_home_empty_title">No conversations yet</string>

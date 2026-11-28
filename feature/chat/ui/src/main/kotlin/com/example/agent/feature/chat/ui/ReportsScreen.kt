@@ -58,25 +58,31 @@ public fun ReportsScreen(
             if (reports.isEmpty()) {
                 EmptyReports(modifier = Modifier.weight(1f))
             } else {
-                Column(
+                CenteredContent(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .navigationBarsPadding()
-                            .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp)
-                            .testTag(ChatScreenTestTags.REPORTS_LIST),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .fillMaxWidth(),
                 ) {
-                    Text(
-                        text = stringResource(R.string.chat_ui_reports_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                    )
-                    reports.forEach { report ->
-                        ReportCard(report = report)
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .navigationBarsPadding()
+                                .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp)
+                                .testTag(ChatScreenTestTags.REPORTS_LIST),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.chat_ui_reports_intro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                        )
+                        reports.forEach { report ->
+                            ReportCard(report = report)
+                        }
                     }
                 }
             }
