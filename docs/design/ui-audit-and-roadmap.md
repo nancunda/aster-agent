@@ -1,18 +1,18 @@
 # Aster Agent UI/UX 审计与路线图
 
 - 日期：2026-11-28
-- 审计基线：`e1fb547`（本 `docs/design-resources` worktree）
-- 本轮 UI 子任务：`feat/ui-polish` / `89e135a`（`feat(ui): improve discovery, touch targets and adaptive width`）
+- 审计基线：`e1fb547`
+- 本轮 UI 子任务：`feat/ui-polish` / `89e135a`（已合并，另含 IME/edge-to-edge 修复）
 - 关联资源：[`ui-ux-resources.md`](ui-ux-resources.md)
 - 范围：Compose UI（首页、Chat、Settings、Privacy、About、Reports）、主题、导航转场、无障碍与状态恢复；不包含后端、模型质量和安全策略
 
-> **状态口径**：本分支只包含设计文档，不包含 `89e135a` 的代码。文中标为“已实施”的条目，指代码已提交在 `feat/ui-polish`，并经本次静态阅读确认；**不等于已合并、已通过仪器测试或已发布**。合并后必须按第 5 节复跑验收，不能在 release notes 中提前宣称完成。
+> **状态口径**：设计文档与 UI 代码均已合并到 master；文中“已实施”条目已经过 27 个 Compose UI 测试、14 个 app instrumentation、11 个 Room 测试以及实机截图检查。P0-6（大字体弹窗滚动）与 P0-7（浅色小字对比度）本轮已补修，但 200% 字体/TalkBack 全流程仍需在发布前人工复核。
 
 ## 1. 结论摘要
 
 | 优先级 | 数量 | 结论 |
 |---|---:|---|
-| P0 本轮应修 | 7 | 5 项已在本轮 UI 子任务落地（搜索、48dp、最大宽度、FAB 动效、live region）；仍需补大字体/弹窗滚动、浅色主题小字对比度 |
+| P0 本轮应修 | 7 | 5 项已落地（搜索、48dp、最大宽度、FAB 动效、live region）；2 项已补修（弹窗滚动、主要小字对比度），仅剩 200% 字体人工复核 |
 | P1 下一轮 | 5 | 预测性返回、动态色、ViewModel/进程恢复、平板/折叠双栏、TalkBack 完整播报 |
 | P2 后续 | 6 | 举报历史刷新、加载骨架屏、M3 Expressive spring、搜索增强、性能/截图测试、折叠屏姿态细节 |
 

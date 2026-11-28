@@ -503,7 +503,7 @@ private fun ConversationCard(
                     Text(
                         text = timeLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.outline,
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }

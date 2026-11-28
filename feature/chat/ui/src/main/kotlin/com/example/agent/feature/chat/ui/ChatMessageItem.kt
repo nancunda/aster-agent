@@ -219,7 +219,7 @@ private fun MessageMeta(
             Text(
                 text = time,
                 style = MaterialTheme.typography.labelSmall,
-                color = colors.outline,
+                color = colors.onSurfaceVariant,
             )
         }
         trailing()
@@ -388,7 +388,7 @@ private fun ToolResultMessage(
                         Text(
                             text = time,
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.outline,
+                            color = colors.onSurfaceVariant,
                         )
                     }
                 }
@@ -437,7 +437,7 @@ private fun SystemMessage(
             Text(
                 text = if (time != null) "$roleLabel · $time" else roleLabel,
                 style = MaterialTheme.typography.labelSmall,
-                color = colors.outline,
+                color = colors.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.size(4.dp))
             Surface(

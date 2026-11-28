@@ -137,7 +137,7 @@ private fun ReportCard(
                 Text(
                     text = formatReportTime(report.reportedAtMillis),
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.outline,
+                    color = colors.onSurfaceVariant,
                 )
             }
             if (report.excerpt.isNotBlank()) {
