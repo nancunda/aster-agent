@@ -41,10 +41,11 @@ public class InMemoryConversationRepository(
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         synchronized(this) {
-            val conversation = conversations[id] ?: return
-            if (!conversation.title.isNullOrBlank()) return
-            conversations[id] = conversation.copy(title = trimmed)
-            publishSummaries()
+            val conversation = conversations[id]
+            if (conversation != null && conversation.title.isNullOrBlank()) {
+                conversations[id] = conversation.copy(title = trimmed)
+                publishSummaries()
+            }
         }
     }
 
@@ -80,7 +81,8 @@ public class InMemoryConversationRepository(
                 }.sortedByDescending(ConversationSummary::updatedAtMillis)
     }
 
-    private fun isPreviewable(message: Message): Boolean = message.role == MessageRole.USER || message.role == MessageRole.ASSISTANT
+    private fun isPreviewable(message: Message): Boolean =
+        message.role == MessageRole.USER || message.role == MessageRole.ASSISTANT
 
     private fun previewOf(message: Message): String? =
         message.content
