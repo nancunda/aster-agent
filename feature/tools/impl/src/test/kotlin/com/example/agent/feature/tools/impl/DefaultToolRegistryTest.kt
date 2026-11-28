@@ -40,6 +40,21 @@ class DefaultToolRegistryTest {
     }
 
     @Test
+    fun `descriptions explain when to use tools and their boundaries`() {
+        val descriptions = registry().tools().associate { it.name to it.description }
+
+        assertTrue(descriptions.getValue("search_web").contains("current or external information"))
+        assertTrue(descriptions.getValue("search_web").contains("Do not use it for pure reasoning"))
+        assertTrue(descriptions.getValue("fetch_url").contains("Use after search_web"))
+        assertTrue(descriptions.getValue("list_files").contains("Paths must be relative to the workspace"))
+        assertTrue(descriptions.getValue("read_file").contains("Paths must be relative to the workspace"))
+        assertTrue(descriptions.getValue("write_file").contains("Paths must be relative to the workspace"))
+        assertTrue(descriptions.getValue("edit_file").contains("Paths must be relative to the workspace"))
+        assertTrue(descriptions.getValue("run_command").contains("allow-listed"))
+        assertTrue(descriptions.getValue("run_command").contains("without a shell"))
+    }
+
+    @Test
     fun `executes current time tool`() =
         runTest {
             val result = registry().execute(toolCall("get_current_time", "{}"))

@@ -240,7 +240,10 @@ public class DefaultToolRegistry(
         val CURRENT_TIME_TOOL =
             ToolSpec(
                 name = "get_current_time",
-                description = "Return the current local date and time on the device.",
+                description =
+                    "Return the device's current local date and time. Use when the user asks for the current " +
+                        "time or date, or when a task depends on today's date. Do not use it to estimate elapsed " +
+                        "time or to infer the user's timezone.",
                 parametersJson =
                     """{"type":"object","properties":{},"required":[],"additionalProperties":false}""",
             )
@@ -249,8 +252,11 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "search_web",
                 description =
-                    "Search the web for a query and return up to 8 numbered results with title, URL and snippet. " +
-                        "The default backend scrapes Bing HTML and may be rate limited.",
+                    "Search the public web for current or external information. Use for recent events, live " +
+                        "facts, prices, releases, or anything you cannot verify from reasoning alone; use " +
+                        "fetch_url to read a specific page in full. Do not use it for pure reasoning, math, or " +
+                        "stable knowledge you already know. Returns up to 8 results with title, URL and snippet. " +
+                        "The default Bing HTML backend may be rate limited.",
                 parametersJson =
                     """{"type":"object","properties":{"query":{"type":"string","minLength":1,"maxLength":300},""" +
                         """"max_results":{"type":"integer","minimum":1,"maximum":8,"default":5}},""" +
@@ -261,8 +267,10 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "fetch_url",
                 description =
-                    "Fetch a public HTTPS page and return readable text (HTML tags removed, whitespace compressed). " +
-                        "Only port 443 and public hosts are allowed.",
+                    "Fetch a known public HTTPS page and return readable text with HTML and scripts removed. " +
+                        "Use after search_web when you need the full text of a specific result, or when the user " +
+                        "provides a public URL. Only port 443 and public hosts are allowed; localhost, private " +
+                        "networks and non-HTTPS URLs are rejected. Content is truncated to max_chars.",
                 parametersJson =
                     """{"type":"object","properties":{"url":{"type":"string","maxLength":2048},""" +
                         """"max_chars":{"type":"integer","minimum":1000,"maximum":20000,"default":6000}},""" +
@@ -273,8 +281,9 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "list_files",
                 description =
-                    "List files inside the agent workspace. Returns relative names, type and size. " +
-                        "Paths outside the workspace are rejected.",
+                    "List files and directories inside the agent workspace. Use to discover files before " +
+                        "reading or editing. Paths must be relative to the workspace root. Absolute paths, '..', " +
+                        "and paths outside the workspace are rejected.",
                 parametersJson =
                     """{"type":"object","properties":{"path":{"type":"string","maxLength":512,"default":"."},""" +
                         """"recursive":{"type":"boolean","default":false}},""" +
@@ -285,7 +294,9 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "read_file",
                 description =
-                    "Read a UTF-8 text file from the agent workspace. Reads at most max_bytes (hard limit 64 KB).",
+                    "Read a UTF-8 text file from the agent workspace. Use when you need existing content before " +
+                        "answering or editing. Paths must be relative to the workspace. Reads at most max_bytes " +
+                        "(default 16 KB, hard limit 64 KB).",
                 parametersJson =
                     """{"type":"object","properties":{"path":{"type":"string","maxLength":512},""" +
                         """"max_bytes":{"type":"integer","minimum":1,"maximum":65536,"default":16384}},""" +
@@ -296,7 +307,8 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "write_file",
                 description =
-                    "Create or overwrite a UTF-8 text file inside the agent workspace. " +
+                    "Create or overwrite a UTF-8 text file inside the agent workspace. Use for new files or full " +
+                        "rewrites; prefer edit_file for small changes. Paths must be relative to the workspace. " +
                         "Parent directories are created automatically; content is limited to 128 KB.",
                 parametersJson =
                     """{"type":"object","properties":{"path":{"type":"string","maxLength":512},""" +
@@ -308,8 +320,9 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "edit_file",
                 description =
-                    "Replace old_text with new_text in a workspace file. old_text must occur exactly once. " +
-                        "The file is limited to 128 KB.",
+                    "Replace old_text with new_text in a workspace file. Use for targeted edits; old_text must " +
+                        "occur exactly once. Paths must be relative to the workspace and the file is limited " +
+                        "to 128 KB.",
                 parametersJson =
                     """{"type":"object","properties":{"path":{"type":"string","maxLength":512},""" +
                         """"old_text":{"type":"string","maxLength":131072},""" +
@@ -321,9 +334,10 @@ public class DefaultToolRegistry(
             ToolSpec(
                 name = "run_command",
                 description =
-                    "Run an allow-listed command in the workspace without a shell. " +
-                        "Allowed: ls, pwd, cat, head, tail, wc, grep, date, echo. " +
-                        "Args cannot be absolute paths or contain '..' or '~'. Timeout 10s, output 16 KB.",
+                    "Run a read-only, allow-listed command inside the workspace without a shell. Use only when " +
+                        "file tools cannot answer, such as counting lines or filtering text. Allowed programs: " +
+                        "ls, pwd, cat, head, tail, wc, grep, date, echo. No pipes, redirects, shell syntax, " +
+                        "absolute paths, '..' or '~'. Timeout 10s, output 16 KB.",
                 parametersJson =
                     """{"type":"object","properties":{"program":{"type":"string","enum":[""" +
                         """"ls","pwd","cat","head","tail","wc","grep","date","echo"]},""" +

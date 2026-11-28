@@ -121,7 +121,7 @@ public class SendMessageUseCase(
         currentUserMessage: String?,
     ): List<LlmMessage> =
         buildList {
-            add(LlmMessage("system", SYSTEM_PROMPT))
+            add(LlmMessage("system", buildSystemPrompt(time.nowMillis())))
             addAll(trimHistory(conversation.messages.mapNotNull(Message::toLlmMessage)))
             currentUserMessage?.let { add(LlmMessage("user", it)) }
         }
@@ -245,10 +245,5 @@ public class SendMessageUseCase(
                     ),
             ),
         )
-    }
-
-    private companion object {
-        private const val SYSTEM_PROMPT =
-            "You are a concise AI agent running on Android. Use tools when they are needed."
     }
 }
