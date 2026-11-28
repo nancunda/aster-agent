@@ -61,7 +61,7 @@ jobs:
         id: gates
         run: |
           set -o pipefail
-          ./gradlew --no-daemon check buildHealth :core:contract:apiCheck :app:assertModuleGraph :app:assembleDebug 2>&1 \
+          ./gradlew --no-daemon check buildHealth :core:contract:apiCheck :app:assertModuleGraph :app:assembleDebug :app:lintRelease :app:assembleRelease :app:bundleRelease 2>&1 \
             | tee build/gate-reports/gates.log
 
       - name: Write gate summary
@@ -83,7 +83,8 @@ jobs:
             echo ""
             echo "| Gate | Status |"
             echo "|---|---|"
-            echo "| check / buildHealth / apiCheck / moduleGraph / assembleDebug | ${GATES_OUTCOME} |"
+            echo "| check / buildHealth / apiCheck / moduleGraph | ${GATES_OUTCOME} |"
+            echo "| assembleDebug / lintRelease / assembleRelease / bundleRelease | ${GATES_OUTCOME} |"
             echo ""
             echo "Full log: \`build/gate-reports/gates.log\` (uploaded artifact)."
           } > build/gate-reports/summary.md
