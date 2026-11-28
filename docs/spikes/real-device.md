@@ -132,6 +132,8 @@ BUILD SUCCESSFUL
 | read_file | PASS | `Read 68 of 68 bytes`，最终回答引用精确输出 |
 | 截图证据 | PASS | 7 张真实界面图存入 `Pictures/aster-evidence`（首页、空态、发送、搜索/抓取/写入/读取审批、最终回答） |
 
+实测还发现：模型偶尔在 `write_file` 后直接结束，跳过 `read_file`。测试因此拆成两轮（先研究/写入，再明确要求读回），模拟真实用户追问；这也说明多步任务不能只依赖一次长提示。
+
 实测发现并修复：
 - 模型曾在未调用 `read_file` 时声称“已读回验证”；system prompt 已明确“写文件不等于验证，只有 read_file 结果才算”，并把多步任务要求显式化。
 - 大模型输出 Markdown 时界面曾显示原始 `**` 标记；新增轻量 Markdown 渲染（粗体、斜体、行内代码、代码块、标题、列表）。
