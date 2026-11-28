@@ -35,6 +35,7 @@ class RealChatInstrumentedTest {
 
     @Test
     fun sendsMessageToRealApiAndFinishesStreaming() {
+        acceptConsentIfNeeded()
         composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput("Say hello in one short sentence.")
         composeRule.onNodeWithTag(ChatScreenTestTags.SEND).performClick()
 
@@ -53,6 +54,7 @@ class RealChatInstrumentedTest {
 
     @Test
     fun approvesTimeToolCallAndPersistsResult() {
+        acceptConsentIfNeeded()
         composeRule.onNodeWithTag(ChatScreenTestTags.INPUT).performTextInput(
             "What time is it? Use the get_current_time tool.",
         )
@@ -82,6 +84,16 @@ class RealChatInstrumentedTest {
 
         composeRule.onNodeWithTag(ChatScreenTestTags.ERROR).assertDoesNotExist()
         assertToolMessagePersisted()
+    }
+
+    private fun acceptConsentIfNeeded() {
+        val consentNodes =
+            composeRule
+                .onAllNodesWithTag(ChatScreenTestTags.CONSENT_ACCEPT)
+                .fetchSemanticsNodes()
+        if (consentNodes.isNotEmpty()) {
+            composeRule.onNodeWithTag(ChatScreenTestTags.CONSENT_ACCEPT).performClick()
+        }
     }
 
     private fun assertAssistantMessagePersisted() {

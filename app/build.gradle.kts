@@ -38,7 +38,9 @@ val appVersionCode =
     } ?: 1
 
 val appVersionName =
-    providers.gradleProperty("versionName").orNull
+    providers
+        .gradleProperty("versionName")
+        .orNull
         ?.takeIf(String::isNotBlank)
         ?: "0.1.0"
 
