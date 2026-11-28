@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,6 +62,8 @@ public fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onClearAllConversations: () -> Unit,
     onOpenReports: () -> Unit = {},
+    modelConfig: ModelConfigUi = ModelConfigUi(),
+    onOpenModelSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showClearAllConfirm by remember { mutableStateOf(false) }
@@ -88,6 +91,21 @@ public fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     SettingsSection(title = stringResource(R.string.chat_ui_settings_ai)) {
+                        SettingsRow(
+                            title = stringResource(R.string.chat_ui_settings_model_service),
+                            subtitle =
+                                stringResource(
+                                    if (modelConfig.isConfigured) {
+                                        R.string.chat_ui_settings_model_service_subtitle_configured
+                                    } else {
+                                        R.string.chat_ui_settings_model_service_subtitle_not_configured
+                                    },
+                                ),
+                            icon = Icons.Filled.Settings,
+                            onClick = onOpenModelSettings,
+                            modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_MODEL),
+                        )
+                        SettingsDivider()
                         SettingsRow(
                             title = stringResource(R.string.chat_ui_settings_privacy),
                             subtitle = stringResource(R.string.chat_ui_settings_privacy_subtitle),
