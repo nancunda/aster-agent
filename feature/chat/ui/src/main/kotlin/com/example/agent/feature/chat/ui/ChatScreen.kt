@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -74,6 +75,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -198,12 +202,17 @@ public fun ChatScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    ChatMessageList(
-                        state = state,
-                        listState = listState,
-                        onReport = { reportTarget = it },
+                    CenteredContent(
                         modifier = Modifier.fillMaxSize(),
-                    )
+                        maxWidth = ChatMaxWidth,
+                    ) {
+                        ChatMessageList(
+                            state = state,
+                            listState = listState,
+                            onReport = { reportTarget = it },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
 
                 if (showScrollToBottom) {
@@ -299,13 +308,19 @@ public fun ChatScreen(
                             showClearConfirm = false
                             onClearConversation()
                         },
-                        modifier = Modifier.testTag(ChatScreenTestTags.CLEAR_CONFIRM),
+                        modifier =
+                            Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag(ChatScreenTestTags.CLEAR_CONFIRM),
                     ) {
                         Text(stringResource(R.string.chat_ui_clear_confirm))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showClearConfirm = false }) {
+                    TextButton(
+                        onClick = { showClearConfirm = false },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    ) {
                         Text(stringResource(R.string.chat_ui_cancel))
                     }
                 },
@@ -335,13 +350,17 @@ public fun ChatScreen(
                                 openPrivacyPolicy()
                             },
                             contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                         ) {
                             Text(stringResource(R.string.chat_ui_menu_privacy))
                         }
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showAbout = false }) {
+                    TextButton(
+                        onClick = { showAbout = false },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    ) {
                         Text(stringResource(R.string.chat_ui_close))
                     }
                 },
@@ -365,7 +384,10 @@ public fun ChatScreen(
                 title = { Text(stringResource(R.string.chat_ui_report_thanks_title)) },
                 text = { Text(stringResource(R.string.chat_ui_report_thanks_body)) },
                 confirmButton = {
-                    TextButton(onClick = { reportSubmitted = false }) {
+                    TextButton(
+                        onClick = { reportSubmitted = false },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    ) {
                         Text(stringResource(R.string.chat_ui_report_thanks_ok))
                     }
                 },
@@ -408,7 +430,10 @@ private fun AgentHeader(
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.testTag(ChatScreenTestTags.BACK),
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .testTag(ChatScreenTestTags.BACK),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -421,7 +446,7 @@ private fun AgentHeader(
                         text = headerTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.size(3.dp))
@@ -433,7 +458,9 @@ private fun AgentHeader(
                             text = stringResource(R.string.chat_ui_agent_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         ToolCountChip(toolCount = toolCount)
                     }
@@ -445,7 +472,7 @@ private fun AgentHeader(
                         onClick = { menuExpanded = true },
                         modifier =
                             Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .testTag(ChatScreenTestTags.OVERFLOW),
                     ) {
                         Icon(
@@ -588,6 +615,7 @@ private fun AgentStatusPill(
                 text = stringResource(labelRes),
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -647,7 +675,8 @@ private fun ChatErrorBanner(
         modifier =
             modifier
                 .fillMaxWidth()
-                .testTag(ChatScreenTestTags.ERROR),
+                .testTag(ChatScreenTestTags.ERROR)
+                .semantics { liveRegion = LiveRegionMode.Assertive },
         color = colors.errorContainer,
         contentColor = colors.onErrorContainer,
         shape = MaterialTheme.shapes.medium,
@@ -683,7 +712,8 @@ private fun ChatStreamingBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .testTag(ChatScreenTestTags.STREAMING),
+                .testTag(ChatScreenTestTags.STREAMING)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
         shape = MaterialTheme.shapes.large,
@@ -713,7 +743,10 @@ private fun ChatStreamingBar(
             }
             TextButton(
                 onClick = onCancel,
-                modifier = Modifier.testTag(ChatScreenTestTags.STOP),
+                modifier =
+                    Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag(ChatScreenTestTags.STOP),
                 shape = CircleShape,
             ) {
                 Box(
@@ -750,60 +783,66 @@ private fun ChatComposer(
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            CenteredContent(
+                modifier = Modifier.fillMaxWidth(),
+                maxWidth = ChatMaxWidth,
             ) {
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .testTag(ChatScreenTestTags.INPUT),
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.chat_ui_input_hint),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors =
-                        OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = colors.primary,
-                            unfocusedBorderColor = colors.outlineVariant,
-                            focusedContainerColor = colors.surfaceContainerLow,
-                            unfocusedContainerColor = colors.surfaceContainerLow,
-                            cursorColor = colors.primary,
-                        ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
-                    minLines = 1,
-                    maxLines = 4,
-                )
-                FilledIconButton(
-                    onClick = onSend,
-                    enabled = canSend,
-                    modifier =
-                        Modifier
-                            .size(52.dp)
-                            .testTag(ChatScreenTestTags.SEND),
-                    shape = CircleShape,
-                    colors =
-                        IconButtonDefaults.filledIconButtonColors(
-                            containerColor = colors.primary,
-                            contentColor = colors.onPrimary,
-                            disabledContainerColor = colors.surfaceContainerHigh,
-                            disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.38f),
-                        ),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = stringResource(R.string.chat_ui_send_message),
-                        modifier = Modifier.size(20.dp),
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .testTag(ChatScreenTestTags.INPUT),
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.chat_ui_input_hint),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = colors.primary,
+                                unfocusedBorderColor = colors.outlineVariant,
+                                focusedContainerColor = colors.surfaceContainerLow,
+                                unfocusedContainerColor = colors.surfaceContainerLow,
+                                cursorColor = colors.primary,
+                            ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
+                        minLines = 1,
+                        maxLines = 4,
                     )
+                    FilledIconButton(
+                        onClick = onSend,
+                        enabled = canSend,
+                        modifier =
+                            Modifier
+                                .size(52.dp)
+                                .testTag(ChatScreenTestTags.SEND),
+                        shape = CircleShape,
+                        colors =
+                            IconButtonDefaults.filledIconButtonColors(
+                                containerColor = colors.primary,
+                                contentColor = colors.onPrimary,
+                                disabledContainerColor = colors.surfaceContainerHigh,
+                                disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.38f),
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = stringResource(R.string.chat_ui_send_message),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }
@@ -849,6 +888,7 @@ private fun ReportDialog(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { selected = reason }
+                                .defaultMinSize(minHeight = 48.dp)
                                 .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -877,13 +917,19 @@ private fun ReportDialog(
                     selected?.let { reason -> onSubmit(reason, details.trim()) }
                 },
                 enabled = selected != null,
-                modifier = Modifier.testTag(ChatScreenTestTags.REPORT_SUBMIT),
+                modifier =
+                    Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag(ChatScreenTestTags.REPORT_SUBMIT),
             ) {
                 Text(stringResource(R.string.chat_ui_report_submit))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            ) {
                 Text(stringResource(R.string.chat_ui_cancel))
             }
         },

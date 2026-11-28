@@ -1,10 +1,13 @@
 package com.example.agent.feature.chat.ui
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.agent.feature.chat.api.ConversationListUiState
 import com.example.agent.feature.chat.api.ConversationSummaryUi
@@ -82,7 +85,83 @@ class ConversationListScreenTest {
         composeRule.runOnIdle { assertTrue(settingsOpened) }
     }
 
-    private fun string(resId: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
+    @Test
+    fun searchFiltersByTitleAndPreviewIgnoringCase() {
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).performTextInput("TRIP")
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_CLEAR).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).performTextInput("milk")
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).assertIsDisplayed()
+    }
+
+    @Test
+    fun clearingSearchRestoresFullListAndSearchCanBeClosed() {
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).performTextInput("trip")
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_CLEAR).performClick()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).performClick()
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).assertIsDisplayed()
+    }
+
+    @Test
+    fun searchShowsEmptyStateWhenNothingMatches() {
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).performTextInput("zzz")
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_EMPTY).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.chat_ui_search_empty, "zzz")).assertIsDisplayed()
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c1")).assertDoesNotExist()
+        composeRule.onNodeWithTag(ChatScreenTestTags.conversation("c2")).assertDoesNotExist()
+    }
+
+    @Test
+    fun homeActionsMeetMinimumTouchTargets() {
+        setListContent(
+            state = ConversationListUiState(isLoading = false, conversations = conversations()),
+        )
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SETTINGS).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_NEW).assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithTag(ChatScreenTestTags.conversationMenu("c1"))
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH).performClick()
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_INPUT).assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag(ChatScreenTestTags.HOME_SEARCH_CLEAR).assertHeightIsAtLeast(48.dp)
+    }
+
+    private fun string(
+        resId: Int,
+        vararg args: Any,
+    ): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(resId, *args)
 
     private fun conversations(): List<ConversationSummaryUi> =
         listOf(

@@ -128,13 +128,13 @@ private fun ChatBubbleMessage(
                             onClick = { menuExpanded = true },
                             modifier =
                                 Modifier
-                                    .size(26.dp)
+                                    .size(48.dp)
                                     .testTag(ChatScreenTestTags.messageMenu(message.id)),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
                                 contentDescription = stringResource(R.string.chat_ui_more),
-                                modifier = Modifier.size(15.dp),
+                                modifier = Modifier.size(16.dp),
                                 tint = colors.outline,
                             )
                         }
@@ -200,7 +200,7 @@ private fun MessageMeta(
     val colors = MaterialTheme.colorScheme
     val time = formatMessageTime(timestampMillis)
     Row(
-        modifier = Modifier.padding(horizontal = 4.dp),
+        modifier = Modifier.padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

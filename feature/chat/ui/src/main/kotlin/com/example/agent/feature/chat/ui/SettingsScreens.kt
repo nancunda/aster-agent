@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -73,72 +74,74 @@ public fun SettingsScreen(
                 title = stringResource(R.string.chat_ui_settings_title),
                 onBack = onBack,
             )
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                SettingsSection(title = stringResource(R.string.chat_ui_settings_ai)) {
-                    SettingsRow(
-                        title = stringResource(R.string.chat_ui_settings_privacy),
-                        subtitle = stringResource(R.string.chat_ui_settings_privacy_subtitle),
-                        icon = Icons.Filled.Lock,
-                        onClick = onOpenPrivacy,
-                        modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_PRIVACY),
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.chat_ui_settings_reports),
-                        subtitle = stringResource(R.string.chat_ui_settings_reports_subtitle),
-                        icon = Icons.Filled.Info,
-                        onClick = onOpenReports,
-                        modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_REPORTS),
+            CenteredContent(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    SettingsSection(title = stringResource(R.string.chat_ui_settings_ai)) {
+                        SettingsRow(
+                            title = stringResource(R.string.chat_ui_settings_privacy),
+                            subtitle = stringResource(R.string.chat_ui_settings_privacy_subtitle),
+                            icon = Icons.Filled.Lock,
+                            onClick = onOpenPrivacy,
+                            modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_PRIVACY),
+                        )
+                        SettingsDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.chat_ui_settings_reports),
+                            subtitle = stringResource(R.string.chat_ui_settings_reports_subtitle),
+                            icon = Icons.Filled.Info,
+                            onClick = onOpenReports,
+                            modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_REPORTS),
+                        )
+                    }
+
+                    SettingsSection(title = stringResource(R.string.chat_ui_settings_data)) {
+                        SettingsRow(
+                            title = stringResource(R.string.chat_ui_settings_clear_all),
+                            subtitle = stringResource(R.string.chat_ui_settings_clear_all_subtitle),
+                            icon = Icons.Filled.Delete,
+                            destructive = true,
+                            onClick = { showClearAllConfirm = true },
+                            modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_CLEAR_ALL),
+                        )
+                    }
+
+                    SettingsSection(title = stringResource(R.string.chat_ui_settings_about_section)) {
+                        SettingsRow(
+                            title = stringResource(R.string.chat_ui_settings_about),
+                            subtitle = stringResource(R.string.chat_ui_settings_about_subtitle),
+                            icon = Icons.Filled.Info,
+                            onClick = onOpenAbout,
+                            modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_ABOUT),
+                        )
+                        SettingsDivider()
+                        SettingsInfoRow(
+                            title = stringResource(R.string.chat_ui_settings_model),
+                            subtitle = modelName,
+                            icon = Icons.Filled.Lock,
+                        )
+                    }
+
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.chat_ui_settings_footer,
+                                stringResource(R.string.chat_ui_agent_name),
+                                appVersion,
+                            ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
-
-                SettingsSection(title = stringResource(R.string.chat_ui_settings_data)) {
-                    SettingsRow(
-                        title = stringResource(R.string.chat_ui_settings_clear_all),
-                        subtitle = stringResource(R.string.chat_ui_settings_clear_all_subtitle),
-                        icon = Icons.Filled.Delete,
-                        destructive = true,
-                        onClick = { showClearAllConfirm = true },
-                        modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_CLEAR_ALL),
-                    )
-                }
-
-                SettingsSection(title = stringResource(R.string.chat_ui_settings_about_section)) {
-                    SettingsRow(
-                        title = stringResource(R.string.chat_ui_settings_about),
-                        subtitle = stringResource(R.string.chat_ui_settings_about_subtitle),
-                        icon = Icons.Filled.Info,
-                        onClick = onOpenAbout,
-                        modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_ABOUT),
-                    )
-                    SettingsDivider()
-                    SettingsInfoRow(
-                        title = stringResource(R.string.chat_ui_settings_model),
-                        subtitle = modelName,
-                        icon = Icons.Filled.Lock,
-                    )
-                }
-
-                Text(
-                    text =
-                        stringResource(
-                            R.string.chat_ui_settings_footer,
-                            stringResource(R.string.chat_ui_agent_name),
-                            appVersion,
-                        ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }
@@ -154,13 +157,19 @@ public fun SettingsScreen(
                         showClearAllConfirm = false
                         onClearAllConversations()
                     },
-                    modifier = Modifier.testTag(ChatScreenTestTags.SETTINGS_CLEAR_ALL_CONFIRM),
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag(ChatScreenTestTags.SETTINGS_CLEAR_ALL_CONFIRM),
                 ) {
                     Text(stringResource(R.string.chat_ui_settings_clear_all_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllConfirm = false }) {
+                TextButton(
+                    onClick = { showClearAllConfirm = false },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                ) {
                     Text(stringResource(R.string.chat_ui_cancel))
                 }
             },
@@ -183,47 +192,50 @@ public fun PrivacyScreen(
                 title = stringResource(R.string.chat_ui_privacy_title),
                 onBack = onBack,
             )
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.chat_ui_privacy_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                PrivacySection(
-                    title = stringResource(R.string.chat_ui_privacy_section_network),
-                    body = stringResource(R.string.chat_ui_privacy_network_body),
-                )
-                PrivacySection(
-                    title = stringResource(R.string.chat_ui_privacy_section_local),
-                    body = stringResource(R.string.chat_ui_privacy_local_body),
-                )
-                PrivacySection(
-                    title = stringResource(R.string.chat_ui_privacy_section_reports),
-                    body = stringResource(R.string.chat_ui_privacy_reports_body),
-                )
-                PrivacySection(
-                    title = stringResource(R.string.chat_ui_privacy_section_delete),
-                    body = stringResource(R.string.chat_ui_privacy_delete_body),
-                )
-                OutlinedButton(
-                    onClick = onOpenHostedPolicy,
+            CenteredContent(modifier = Modifier.fillMaxSize()) {
+                Column(
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .testTag(ChatScreenTestTags.PRIVACY_OPEN_HOSTED),
-                    shape = RoundedCornerShape(16.dp),
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Text(stringResource(R.string.chat_ui_privacy_open_hosted))
+                    Text(
+                        text = stringResource(R.string.chat_ui_privacy_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    PrivacySection(
+                        title = stringResource(R.string.chat_ui_privacy_section_network),
+                        body = stringResource(R.string.chat_ui_privacy_network_body),
+                    )
+                    PrivacySection(
+                        title = stringResource(R.string.chat_ui_privacy_section_local),
+                        body = stringResource(R.string.chat_ui_privacy_local_body),
+                    )
+                    PrivacySection(
+                        title = stringResource(R.string.chat_ui_privacy_section_reports),
+                        body = stringResource(R.string.chat_ui_privacy_reports_body),
+                    )
+                    PrivacySection(
+                        title = stringResource(R.string.chat_ui_privacy_section_delete),
+                        body = stringResource(R.string.chat_ui_privacy_delete_body),
+                    )
+                    OutlinedButton(
+                        onClick = onOpenHostedPolicy,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag(ChatScreenTestTags.PRIVACY_OPEN_HOSTED),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Text(stringResource(R.string.chat_ui_privacy_open_hosted))
+                    }
+                    Spacer(modifier = Modifier.size(8.dp))
                 }
-                Spacer(modifier = Modifier.size(8.dp))
             }
         }
     }
@@ -246,72 +258,74 @@ public fun AboutScreen(
                 title = stringResource(R.string.chat_ui_about_title),
                 onBack = onBack,
             )
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border =
-                        BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                    tonalElevation = 0.dp,
+            CenteredContent(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AgentAvatar(
-                        modifier = Modifier.padding(18.dp),
-                        size = 80.dp,
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border =
+                            BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        tonalElevation = 0.dp,
+                    ) {
+                        AgentAvatar(
+                            modifier = Modifier.padding(18.dp),
+                            size = 80.dp,
+                        )
+                    }
+                    Spacer(modifier = Modifier.size(18.dp))
+                    Text(
+                        text = stringResource(R.string.chat_ui_agent_name),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text(
+                        text = stringResource(R.string.chat_ui_about_version, appVersion),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.size(14.dp))
+                    Text(
+                        text = stringResource(R.string.chat_ui_about_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(max = 420.dp),
+                    )
+                    Spacer(modifier = Modifier.size(24.dp))
+                    SettingsSection(title = stringResource(R.string.chat_ui_about_details)) {
+                        SettingsInfoRow(
+                            title = stringResource(R.string.chat_ui_settings_model),
+                            subtitle = modelName,
+                            icon = Icons.Filled.Lock,
+                        )
+                        SettingsDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.chat_ui_settings_privacy),
+                            subtitle = stringResource(R.string.chat_ui_settings_privacy_subtitle),
+                            icon = Icons.Filled.Lock,
+                            onClick = onOpenPrivacy,
+                        )
+                    }
+                    Spacer(modifier = Modifier.size(18.dp))
+                    Text(
+                        text = stringResource(R.string.chat_ui_about_built_with),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline,
+                        textAlign = TextAlign.Center,
                     )
                 }
-                Spacer(modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringResource(R.string.chat_ui_agent_name),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.size(4.dp))
-                Text(
-                    text = stringResource(R.string.chat_ui_about_version, appVersion),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.size(14.dp))
-                Text(
-                    text = stringResource(R.string.chat_ui_about_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 420.dp),
-                )
-                Spacer(modifier = Modifier.size(24.dp))
-                SettingsSection(title = stringResource(R.string.chat_ui_about_details)) {
-                    SettingsInfoRow(
-                        title = stringResource(R.string.chat_ui_settings_model),
-                        subtitle = modelName,
-                        icon = Icons.Filled.Lock,
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.chat_ui_settings_privacy),
-                        subtitle = stringResource(R.string.chat_ui_settings_privacy_subtitle),
-                        icon = Icons.Filled.Lock,
-                        onClick = onOpenPrivacy,
-                    )
-                }
-                Spacer(modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringResource(R.string.chat_ui_about_built_with),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    textAlign = TextAlign.Center,
-                )
             }
         }
     }
@@ -340,7 +354,10 @@ internal fun SecondaryHeader(
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.testTag(ChatScreenTestTags.BACK),
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .testTag(ChatScreenTestTags.BACK),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -352,7 +369,7 @@ internal fun SecondaryHeader(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -407,6 +424,7 @@ private fun SettingsRow(
             modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
+                .defaultMinSize(minHeight = 48.dp)
                 .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
