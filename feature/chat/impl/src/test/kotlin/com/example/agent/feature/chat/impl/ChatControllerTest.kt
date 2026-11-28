@@ -6,6 +6,7 @@ import com.example.agent.application.IdGenerator
 import com.example.agent.application.LlmChunk
 import com.example.agent.application.LlmGateway
 import com.example.agent.application.LlmRequest
+import com.example.agent.application.LlmRequestException
 import com.example.agent.application.LlmToolCall
 import com.example.agent.application.SendMessageUseCase
 import com.example.agent.application.TimeProvider
@@ -21,11 +22,13 @@ import com.example.agent.domain.MessageRole
 import com.example.agent.domain.ToolCall
 import com.example.agent.observability.TelemetryEvent
 import com.example.agent.observability.TelemetryPort
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,6 +85,193 @@ class ChatControllerTest {
             assertEquals(2, state.messages.size)
             assertEquals("hello", state.messages[0].content)
             assertEquals("Echo: hello", state.messages[1].content)
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `retry after failure continues without duplicating the user message`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val telemetry = RecordingTelemetry()
+            var attempts = 0
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            attempts += 1
+                                            if (attempts == 1) {
+                                                throw LlmRequestException(
+                                                    statusCode = 503,
+                                                    errorBody = "unavailable",
+                                                    message = "Service unavailable",
+                                                )
+                                            }
+                                            emit(LlmChunk("Recovered reply"))
+                                        }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = telemetry,
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = telemetry,
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = telemetry,
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("hello")
+            advanceUntilIdle()
+
+            val failedState = controller.state.value
+            assertNotNull(failedState.error)
+            assertEquals(1, failedState.messages.count { it.role == MessageRole.USER })
+
+            controller.retryLastMessage()
+            advanceUntilIdle()
+
+            val state = controller.state.value
+            assertNull(state.error)
+            assertEquals(1, state.messages.count { it.role == MessageRole.USER })
+            assertTrue(
+                state.messages.any {
+                    it.role == MessageRole.ASSISTANT && it.content == "Recovered reply"
+                },
+            )
+            val persistedMessages = repository.load(ConversationId("test")).messages
+            assertEquals(1, persistedMessages.count { it.role == MessageRole.USER })
+            assertEquals(2, attempts)
+            assertTrue(telemetry.events.any { it.name == "chat.ui.retry" })
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `retry while streaming does not start a second request`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val gate = CompletableDeferred<Unit>()
+            var attempts = 0
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            attempts += 1
+                                            emit(LlmChunk("partial"))
+                                            gate.await()
+                                        }
+                                },
+                            conversations = repository,
+                            tools = EmptyTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = EmptyTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("hello")
+            runCurrent()
+
+            assertTrue(controller.state.value.isStreaming)
+
+            controller.retryLastMessage()
+            runCurrent()
+
+            assertEquals(1, attempts)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertFalse(controller.state.value.isStreaming)
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `retry while a tool call awaits approval does not start a second request`() =
+        runTest {
+            val repository = InMemoryRepository()
+            var attempts = 0
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            attempts += 1
+                                            emit(
+                                                LlmChunk(
+                                                    toolCalls =
+                                                        listOf(
+                                                            LlmToolCall("call-1", "get_current_time", "{}"),
+                                                        ),
+                                                ),
+                                            )
+                                        }
+                                },
+                            conversations = repository,
+                            tools = TimeTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = TimeTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("what time is it?")
+            advanceUntilIdle()
+
+            assertNotNull(controller.state.value.pendingToolCall)
+            assertEquals(1, attempts)
+
+            controller.retryLastMessage()
+            advanceUntilIdle()
+
+            assertEquals(1, attempts)
+            assertNotNull(controller.state.value.pendingToolCall)
+            assertFalse(controller.state.value.isStreaming)
         }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -636,6 +826,14 @@ private class InMemoryRepository : ConversationRepository {
 
 private class NoopTelemetry : TelemetryPort {
     override fun record(event: TelemetryEvent): Unit = Unit
+}
+
+private class RecordingTelemetry : TelemetryPort {
+    val events: MutableList<TelemetryEvent> = mutableListOf()
+
+    override fun record(event: TelemetryEvent) {
+        events += event
+    }
 }
 
 private class SequentialIds : IdGenerator {
