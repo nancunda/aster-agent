@@ -472,6 +472,62 @@ class ChatControllerTest {
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
+    fun `discard drops pending work without writing recovery messages`() =
+        runTest {
+            val repository = InMemoryRepository()
+            val controller =
+                ChatController(
+                    sendMessage =
+                        SendMessageUseCase(
+                            llm =
+                                object : LlmGateway {
+                                    override fun stream(request: LlmRequest): Flow<LlmChunk> =
+                                        flow {
+                                            emit(
+                                                LlmChunk(
+                                                    toolCalls =
+                                                        listOf(
+                                                            LlmToolCall("call-1", "get_current_time", "{}"),
+                                                        ),
+                                                ),
+                                            )
+                                        }
+                                },
+                            conversations = repository,
+                            tools = TimeTools,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    executeTool =
+                        ExecuteToolUseCase(
+                            tools = TimeTools,
+                            conversations = repository,
+                            telemetry = NoopTelemetry(),
+                            ids = SequentialIds(),
+                            time = FixedTime,
+                        ),
+                    conversations = repository,
+                    scope = this,
+                    telemetry = NoopTelemetry(),
+                    time = FixedTime,
+                    conversationId = ConversationId("test"),
+                )
+
+            controller.send("what time is it?")
+            advanceUntilIdle()
+            assertNotNull(controller.state.value.pendingToolCall)
+
+            controller.discard()
+            advanceUntilIdle()
+
+            assertTrue(controller.state.value.messages.isEmpty())
+            val persisted = repository.load(ConversationId("test")).messages
+            assertTrue(persisted.none { it.role == MessageRole.TOOL })
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
     fun `clear conversation removes messages locally`() =
         runTest {
             val repository = InMemoryRepository()

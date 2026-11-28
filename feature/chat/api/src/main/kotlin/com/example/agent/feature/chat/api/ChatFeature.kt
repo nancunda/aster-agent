@@ -38,6 +38,14 @@ public interface ChatFeature {
 
     /** Deletes the current conversation from local storage and resets the UI. */
     public fun clearConversation()
+
+    /**
+     * Stops all work and drops in-memory state without writing recovery messages.
+     *
+     * Used when the conversation is being deleted; [clearConversation] and [cancel] may still
+     * persist denial/tool messages.
+     */
+    public fun discard()
 }
 
 /**

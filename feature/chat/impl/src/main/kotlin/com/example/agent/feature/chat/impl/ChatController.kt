@@ -254,6 +254,15 @@ public class ChatController(
         )
     }
 
+    override fun discard() {
+        job?.cancel()
+        job = null
+        toolSteps = 0
+        isSettlingTools = false
+        pendingCalls.clear()
+        mutableState.value = ChatUiState()
+    }
+
     private fun startStreaming(events: Flow<SendMessageEvent>) {
         pendingCalls.clear()
         val assistantId = "assistant-${time.nowMillis()}-${++assistantSeq}"
